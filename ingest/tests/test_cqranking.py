@@ -1,0 +1,52 @@
+"""Tests del cargador de CQranking con HTML SIMULADO (imita su estructura; no es HTML real descargado).
+
+    python -m unittest discover -s ingest/tests -t .
+"""
+import datetime as dt
+import unittest
+from pathlib import Path
+
+from ingest import cqranking as cq
+
+FX = Path(__file__).parent / "fixtures"
+
+
+def fx(name):
+    return (FX / name).read_text(encoding="utf-8")
+
+
+class TeamTests(unittest.TestCase):
+    def test_team_list(self):
+        teams = cq.parse_team_list(fx("cq_team_list.html"))
+        self.assertEqual([(t["code"], t["category"]) for t in teams], [("UEX", "WTT"), ("TBV", "PROT"), ("XYZ", "CONT")])
+        self.assertEqual([cq.LEVELS.get(t["category"]) for t in teams], ["WT", "PRT", None])
+
+    def test_team_riders(self):
+        riders = cq.parse_team(fx("cq_team.html"))
+        self.assertEqual(riders[0]["given"], "Joao Pedro Gonçalves")
+        self.assertEqual(riders[0]["surname"], "Almeida")
+        self.assertEqual(riders[0]["nationality"], "pt")
+        self.assertEqual(riders[0]["birthdate"], dt.date(1998, 8, 5))
+        self.assertEqual((riders[1]["given"], riders[1]["surname"], riders[1]["nationality"]), ("Mathieu", "Van Der Poel", "nl"))
+
+
+class CalendarTests(unittest.TestCase):
+    def test_calendar_classes(self):
+        races = cq.parse_calendar(fx("cq_calendar.html"), 2027)
+        self.assertEqual([(r["name"], r["uci_class"]) for r in races], [
+            ("Tour Down Under", "2.UWT"), ("Surf Coast Classic", "1.PRO"),
+            ("National Championships Australia R.R.", None), ("Trofeo Palma", "1.1")])
+        tdu = races[0]
+        self.assertEqual((tdu["start_date"], tdu["end_date"], tdu["tour_id"], tdu["country"]),
+                         (dt.date(2027, 1, 20), dt.date(2027, 1, 25), 7, "au"))
+        self.assertEqual(races[1]["start_date"], races[1]["end_date"])
+
+    def test_tour_stages(self):
+        stages = cq.parse_tour(fx("cq_tour.html"), 2027)
+        self.assertEqual([(s["number"], s["is_itt"]) for s in stages], [(0, True), (1, False), (2, True)])
+        self.assertEqual(stages[1]["distance_km"], 150.0)
+        self.assertEqual(stages[2]["date"], dt.date(2027, 1, 22))
+
+
+if __name__ == "__main__":
+    unittest.main()
