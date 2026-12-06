@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { CalendarRow, Category, EntryData, League, LeagueMove, LeagueSettings, MarketRow, Me, MyLeague, OfferRow, RaceDetail, RaceEntries, RankingRow, RiderDetail, RosterRow, ScoringGroup, ScoringScheme, StageScores, StandingRow, TodayRow } from './types';
+import type { CalendarRow, PendingLoad, Category, EntryData, League, LeagueMove, LeagueSettings, MarketRow, Me, MyLeague, OfferRow, RaceDetail, RaceEntries, RankingRow, RiderDetail, RosterRow, ScoringGroup, ScoringScheme, StageScores, StandingRow, TodayRow } from './types';
 
 // Todas las escrituras pasan por funciones de Postgres que validan las reglas del juego.
 // Si una regla no se cumple, la función lanza un error con un mensaje para el jugador.
@@ -82,4 +82,12 @@ export const api = {
     rpc<number>('admin_load_startlist', { p_race: raceId, p_slugs: slugs }),
   adminLoadResults: (stageId: number, kind: string, slugs: string[]) =>
     rpc<number>('admin_load_results', { p_stage: stageId, p_kind: kind, p_slugs: slugs }),
+  // carga asistida: lo pendiente y guardar lo leído de las páginas de PCS
+  adminPendingLoads: () => rpc<PendingLoad[]>('admin_pending_loads'),
+  adminSaveStageInfo: (stageId: number, startTime: string | null, distanceKm: number | null, verticalM: number | null) =>
+    rpc<void>('admin_save_stage_info', { p_stage: stageId, p_start_time: startTime, p_distance: distanceKm, p_vertical: verticalM }),
+  adminSaveStartlist: (raceId: number, rows: unknown[]) =>
+    rpc<{ riders: number; ours: number; lineup: boolean }>('admin_save_startlist', { p_race: raceId, p_rows: rows }),
+  adminSaveResults: (stageId: number, kind: string, rows: unknown[]) =>
+    rpc<{ riders: number; ours: number; scored: boolean }>('admin_save_results', { p_stage: stageId, p_kind: kind, p_rows: rows }),
 };

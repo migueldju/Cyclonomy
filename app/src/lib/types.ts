@@ -333,3 +333,22 @@ export interface RiderDetail {
   values: { day: string; value: number }[];
   results: RiderResult[];
 }
+
+/** Algo que falta por cargar a mano desde PCS (admin_pending_loads) */
+export interface PendingLoad {
+  type: 'info' | 'startlist' | 'results';
+  race_id: number;
+  stage_id?: number;
+  race: string;
+  category: string;
+  slug: string;                 // slug de PCS de la carrera
+  season: number;
+  number?: number;              // etapa (0 = prólogo)
+  stage_race: boolean;
+  last?: boolean;               // última etapa: puntúan las clasificaciones finales
+  date: string;
+  start_at?: string | null;
+  riders?: number;              // lista de salida ya cargada (ciclistas del juego)
+  lineup_done?: boolean;
+  loaded?: string[];            // clasificaciones ya guardadas de la etapa
+}

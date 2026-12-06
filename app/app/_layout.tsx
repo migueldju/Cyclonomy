@@ -29,7 +29,7 @@ SplashScreen.preventAutoHideAsync();
 SystemUI.setBackgroundColorAsync(colors.asphalt).catch(() => {});
 
 const AUTH_SCREENS = ['welcome', 'login', 'signup', 'reset-password', 'auth'];
-const NO_LEAGUE_SCREENS = ['leagues', 'league', 'join', 'unirse', 'profile', 'security', 'admin', 'how'];
+const NO_LEAGUE_SCREENS = ['leagues', 'league', 'join', 'unirse', 'profile', 'security', 'admin', 'how', 'loads'];
 // se pueden ver sin sesión (y también con ella)
 const PUBLIC_SCREENS = ['join', 'unirse', 'how'];
 
@@ -128,6 +128,7 @@ function Gate({ splash }: { splash: boolean }) {
       <Stack.Screen name="profile" options={withBar} />
       <Stack.Screen name="security" options={withBar} />
       <Stack.Screen name="admin" options={withBar} />
+      <Stack.Screen name="loads" options={withBar} />
     </Stack>
     {/* pantalla de carga, mientras se lee la sesión y la liga: el logo sobre el amarillo del icono */}
     {loading || !ready || splash ? <LoadingScreen /> : null}
