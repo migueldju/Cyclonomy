@@ -170,7 +170,11 @@ const ES: ManualSection[] = [
         'Tiene su equipo, su edad, su valor, sus puntos de la temporada, su dueño en la liga y su cláusula, la gráfica de su valor y sus resultados.',
         'Si es tuyo, desde ahí lo gestionas: venderlo, cambiar su cláusula o blindarlo. Si es de otro, puedes ver su plantilla, hacerle una oferta o pagar su cláusula.'] },
       { q: 'Ranking de ciclistas', a: [
-        'Todos los ciclistas del juego ordenados por puntos de la temporada, con buscador, filtro por dueño (libres, tuyos o de cada jugador) y por valor.'] },
+        'Todos los ciclistas del juego ordenados por sus puntos de la temporada. El puesto que ves es siempre el del ranking completo, aunque filtres.',
+        'Buscador: escribe el nombre de un ciclista o de su equipo profesional (no importan las tildes ni las mayúsculas) y la lista se filtra al momento.',
+        'Propietario: muestra todos, solo los libres (sin dueño en la liga, los que pueden salir en el mercado), solo los tuyos o los de un jugador concreto de la liga.',
+        'Valor de mercado: con la barra de dos extremos eliges un rango de valor (desde, hasta o entre dos cifras) para encontrar oportunidades que encajen en tu presupuesto.',
+        'Los filtros se combinan entre sí, y tocando cualquier ciclista abres su ficha.'] },
     ],
   },
 ];
@@ -339,7 +343,11 @@ const EN: ManualSection[] = [
         'It shows his team, age, value, season points, his owner in the league and release clause, the chart of his value and his results.',
         'If he is yours, you manage him from there: sell him, change his clause or shield him. If he belongs to someone else, you can see that squad, make an offer or pay his clause.'] },
       { q: 'Rider ranking', a: [
-        'Every rider in the game sorted by season points, with search, a filter by owner (free, yours or each player’s) and by value.'] },
+        'Every rider in the game sorted by season points. The position shown is always the one in the full ranking, even when you filter.',
+        'Search: type the name of a rider or of his pro team (accents and capitals don’t matter) and the list filters instantly.',
+        'Owner: show everyone, only free riders (no owner in the league, the ones who can appear on the market), only yours or those of a specific player in the league.',
+        'Market value: with the two-handle slider pick a value range (from, up to or between two amounts) to find bargains that fit your budget.',
+        'Filters combine with each other, and tapping any rider opens his page.'] },
     ],
   },
 ];
