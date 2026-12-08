@@ -141,6 +141,7 @@ export default function Perfil() {
       <View style={{ gap: space.m, marginTop: space.xl }}>
         <Button kind="secondary" label={t('account.title')} onPress={() => router.push('/security')} />
         <Button kind="secondary" label={t('profile.switchLeague')} onPress={() => router.push('/leagues')} />
+        {isAdmin ? <Button label={t('profile.loads')} leftIcon="cloud-download-outline" onPress={() => router.push('/loads')} /> : null}
         {isAdmin ? <Button kind="secondary" label={t('profile.manualLoad')} onPress={() => router.push('/admin')} /> : null}
         <Button kind="danger" label={t('profile.signOut')}
                 onPress={async () => { await selectLeague(null); await supabase.auth.signOut(); }} />
