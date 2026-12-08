@@ -527,6 +527,10 @@ const en: Partial<Dict> = {
   "landing.f4T": "Leagues with friends",
   "landing.f4": "Overall and weekly standings, and the history of every transfer in the league.",
   "landing.invited": "Join with this code",
+  "manual.title": "Game manual",
+  "manual.expandAll": "Expand all",
+  "manual.collapseAll": "Collapse all",
+  "manual.topics": "{n} topics",
   "topbar.profile": "My profile",
 };
 

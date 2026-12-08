@@ -550,6 +550,10 @@ const es = {
   "loads.savedInfo": "Horario guardado",
   "loads.savedResults": "Guardado: {kinds}",
   "profile.loads": "Cargas de hoy",
+  "manual.title": "Manual del juego",
+  "manual.expandAll": "Desplegar todo",
+  "manual.collapseAll": "Plegar todo",
+  "manual.topics": "{n} apartados",
   "topbar.profile": "Mi perfil",
 } as const;
 

@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { Button } from '@/components/Button';
 import { Features, HowItWorks } from '@/components/GameIntro';
 import { LanguageButton } from '@/components/LanguagePicker';
+import { Manual } from '@/components/Manual';
 import { Txt } from '@/components/Txt';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
@@ -47,6 +48,12 @@ export default function How() {
       <View style={[styles.inner, styles.block]}>
         <Txt variant="hero" style={styles.blockTitle}>{t('landing.featTitle')}</Txt>
         <Features columns={wide ? 2 : 1} />
+      </View>
+
+      {/* el manual completo, por secciones desplegables */}
+      <View style={[styles.inner, styles.block, { maxWidth: 900 }]}>
+        <Txt variant="hero" style={styles.blockTitle}>{t('manual.title')}</Txt>
+        <Manual />
       </View>
 
       {/* llamada final, en amarillo maillot (sin sesión: crear cuenta) */}
