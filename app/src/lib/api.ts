@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { Profile } from './gpx';
 import type { CalendarRow, PendingLoad, Category, EntryData, League, LeagueMove, LeagueSettings, MarketRow, Me, MyLeague, OfferRow, RaceDetail, RaceEntries, RankingRow, RiderDetail, RosterRow, ScoringGroup, ScoringScheme, StageScores, StandingRow, TodayRow } from './types';
 
 // Todas las escrituras pasan por funciones de Postgres que validan las reglas del juego.
@@ -51,6 +52,12 @@ export const api = {
     rpc<StageScores>('get_stage_scores', { p_league: leagueId, p_stage: stageId, p_part: part ?? null }),
   raceEntries: (leagueId: string, stageId: number) =>
     rpc<RaceEntries>('get_race_entries', { p_league: leagueId, p_stage: stageId }),
+  stageProfile: (stageId: number) => rpc<Profile | null>('stage_profile', { p_stage: stageId }),
+  raceProfileStages: (raceId: number) => rpc<number[]>('race_profile_stages', { p_race: raceId }),
+  adminSaveStageProfile: (stageId: number, p: Profile) =>
+    rpc<void>('admin_save_stage_profile', { p_stage: stageId, p_step_m: p.step_m, p_elev: p.elev, p_total_km: p.total_km,
+                                            p_gain_m: p.gain_m }),
+  adminDeleteStageProfile: (stageId: number) => rpc<void>('admin_delete_stage_profile', { p_stage: stageId }),
   raceDetail: (leagueId: string, raceId: number) =>
     rpc<RaceDetail>('get_race_detail', { p_league: leagueId, p_race: raceId }),
   ranking: (leagueId: string, limit?: number) =>
