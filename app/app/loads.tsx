@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { CategoryBadge } from '@/components/Meta';
 import { PcsBrowser } from '@/components/PcsBrowser';
@@ -33,6 +33,31 @@ function kindsFor(it: PendingLoad): Kind[] {
   return it.last ? ['stage', 'gc', 'points', 'kom'] : ['stage', 'gc', 'kom'];
 }
 
+/** Hora de España («HH:MM») de un instante, como las da PCS */
+function madridTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  try {
+    return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hour12: false })
+      .format(new Date(iso));
+  } catch {
+    const d = new Date(iso);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+}
+
+const HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
+
+/** Llegada estimada: la distancia a 42 km/h más 15 minutos, redondeada a 5 minutos */
+function estimateFinish(start: string, km: number | null | undefined): string {
+  if (!HHMM.test(start)) return '';
+  const [h, m] = start.split(':').map(Number);
+  const mins = Math.round((h * 60 + m + ((km || 170) / 42) * 60 + 15) / 5) * 5;
+  if (mins >= 24 * 60) return '';
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+}
+
+type Times = { start: string; finish: string };
+
 const KIND_LABEL: Record<Kind, () => string> = {
   stage: () => t('loads.kind.stage'), gc: () => t('kind.gc'), points: () => t('kind.points'), kom: () => t('kind.kom'),
 };
@@ -62,6 +87,8 @@ export default function Loads() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [times, setTimes] = useState<Times>({ start: '', finish: '' });   // horario: salida y llegada (hora de España)
+  const [manual, setManual] = useState(false);                          // horario escrito a mano, sin abrir PCS
 
   const load = useCallback(() => {
     api.adminPendingLoads().then((x) => { setItems(x); setError(null); }).catch((e) => setError((e as Error).message));
@@ -86,6 +113,10 @@ export default function Loads() {
     if (it.type === 'info') {
       const ok = info.startTime || info.distanceKm;
       setReading(ok ? { kind: 'info', info } : null);
+      if (info.startTime) {
+        const start = info.startTime;
+        setTimes({ start, finish: estimateFinish(start, info.distanceKm ?? it.distance_km) });
+      }
       if (!ok && copied) setProblem(t('loads.nothing'));
       return;
     }
@@ -115,27 +146,46 @@ export default function Loads() {
     return () => document.removeEventListener('paste', onPaste);
   }, [read]);
 
-  function start(it: PendingLoad) {
+  function start(it: PendingLoad, byHand = false) {
     setReading(null);
     setProblem(null);
     setOpen(it);
+    setManual(byHand);
+    setTimes({ start: madridTime(it.start_at), finish: madridTime(it.est_finish_at) });
     const done = it.loaded ?? [];
     setPasteKind(kindsFor(it).find((k) => !done.includes(k)) ?? 'stage');
-    if (WEB) window.open(pcsUrl(it), '_blank', 'noopener');
+    if (WEB && !byHand) window.open(pcsUrl(it), '_blank', 'noopener');
   }
 
+  /** Cambia la salida; si la llegada era la estimada (o no había), la vuelve a estimar */
+  function setStart(start: string) {
+    setTimes((cur) => {
+      const km = reading?.kind === 'info' ? reading.info.distanceKm : open?.distance_km;
+      const wasEstimate = !cur.finish || cur.finish === estimateFinish(cur.start, km);
+      return { start, finish: wasEstimate && HHMM.test(start) ? estimateFinish(start, km) : cur.finish };
+    });
+  }
+
+  const timesOk = (!times.start || HHMM.test(times.start)) && (!times.finish || HHMM.test(times.finish))
+    && !!(times.start || times.finish);
+
   async function save() {
-    if (!open || !reading) return;
+    if (!open || !(reading || (open.type === 'info' && timesOk))) return;
+    if (open.type === 'info' && !timesOk) { setProblem(t('loads.badTime')); return; }
     setBusy(true);
     setProblem(null);
     try {
-      if (reading.kind === 'startlist') {
+      if (open.type === 'info') {
+        const info = reading?.kind === 'info' ? reading.info : null;
+        await api.adminSaveStageInfo(open.stage_id!, times.start || null, info?.distanceKm ?? null, info?.verticalM ?? null,
+                                     times.finish || null);
+        showToast(t('loads.savedInfo'));
+      } else if (!reading) {
+        return;
+      } else if (reading.kind === 'startlist') {
         const r = await api.adminSaveStartlist(open.race_id, reading.rows);
         showToast(t('loads.savedStartlist', { n: r.riders, ours: r.ours }));
-      } else if (reading.kind === 'info') {
-        await api.adminSaveStageInfo(open.stage_id!, reading.info.startTime, reading.info.distanceKm, reading.info.verticalM);
-        showToast(t('loads.savedInfo'));
-      } else {
+      } else if (reading.kind === 'results') {
         // las clasificaciones antes que la etapa: con la etapa se calculan los puntos de todo
         const order: Kind[] = ['gc', 'points', 'kom', 'stage'];
         for (const k of order) {
@@ -148,7 +198,7 @@ export default function Loads() {
         showToast(t('loads.savedResults', { kinds: Object.keys(reading.byKind).map((k) => KIND_LABEL[k as Kind]()).join(', ') }));
       }
       setReading(null);
-      if (!WEB) setOpen(null);
+      if (!WEB || manual) setOpen(null);
       load();
     } catch (e) {
       setProblem((e as Error).message);
@@ -168,12 +218,14 @@ export default function Loads() {
     return out;
   }, [items]);
 
+  const isInfo = open?.type === 'info';
   const preview = reading ? <ReadingView reading={reading} /> : null;
   const actions = (
     <>
       {problem ? <Txt style={{ color: colors.red }}>{problem}</Txt> : null}
       {preview}
-      {reading ? <Button label={t('loads.save')} onPress={save} busy={busy} /> : null}
+      {isInfo ? <TimesEditor times={times} onStart={setStart} onFinish={(finish) => setTimes((c) => ({ ...c, finish }))} /> : null}
+      {reading || (isInfo && timesOk) ? <Button label={t('loads.save')} onPress={save} busy={busy} /> : null}
     </>
   );
 
@@ -199,6 +251,10 @@ export default function Loads() {
                       {it.type === 'startlist' && it.riders ? <Txt variant="small">· {t('loads.ridersLoaded', { n: it.riders })}</Txt> : null}
                     </View>
                   </View>
+                  {it.type === 'info' ? (
+                    <Button small kind="secondary" leftIcon="create-outline" label={t('loads.byHand')}
+                            onPress={() => start(it, true)} />
+                  ) : null}
                   <Button small leftIcon="open-outline" label={t('loads.open')} onPress={() => start(it)} />
                 </View>
                 {it.type === 'results' ? (
@@ -219,10 +275,11 @@ export default function Loads() {
                   </View>
                 ) : null}
                 {/* en el ordenador, lo pegado y guardar, bajo la carga abierta */}
-                {WEB && active ? (
+                {active && (WEB || manual) ? (
                   <View style={styles.paste}>
                     <Txt variant="small">
-                      {it.type === 'results' ? t('loads.pasteKind', { kind: KIND_LABEL[pasteKind]() }) : t('loads.paste')}
+                      {manual ? t('loads.typeTimes')
+                        : it.type === 'results' ? t('loads.pasteKind', { kind: KIND_LABEL[pasteKind]() }) : t('loads.paste')}
                     </Txt>
                     {actions}
                   </View>
@@ -234,9 +291,9 @@ export default function Loads() {
       ))}
 
       {!WEB ? (
-        <PcsBrowser url={open ? pcsUrl(open) : null} title={open ? itemTitle(open) : ''} onClose={() => setOpen(null)}
+        <PcsBrowser url={open && !manual ? pcsUrl(open) : null} title={open ? itemTitle(open) : ''} onClose={() => setOpen(null)}
                     onPage={(html) => open && read(open, html, false)}
-                    footer={reading || problem ? actions : <Txt variant="small">{t('loads.waiting')}</Txt>} />
+                    footer={reading || problem || isInfo ? actions : <Txt variant="small">{t('loads.waiting')}</Txt>} />
       ) : null}
     </Screen>
   );
@@ -262,6 +319,27 @@ function ReadingView({ reading }: { reading: Reading }) {
   );
 }
 
+/** Salida y llegada, en hora de España, editables */
+function TimesEditor({ times, onStart, onFinish }: { times: Times; onStart: (v: string) => void; onFinish: (v: string) => void }) {
+  return (
+    <View style={styles.times}>
+      {([['start', t('loads.start'), onStart], ['finish', t('loads.finish'), onFinish]] as const).map(([k, label, set]) => {
+        const v = times[k];
+        const bad = !!v && !HHMM.test(v);
+        return (
+          <View key={k} style={{ flex: 1, gap: 4 }}>
+            <Txt variant="label">{label}</Txt>
+            <TextInput value={v} onChangeText={(x) => set(x.replace(/[^\d:]/g, '').slice(0, 5))} placeholder="HH:MM"
+                       placeholderTextColor={colors.inkSoft} keyboardType="numbers-and-punctuation" maxLength={5}
+                       accessibilityLabel={label} style={[styles.timeInput, bad && { borderColor: colors.red }]} />
+          </View>
+        );
+      })}
+      <Txt variant="small" style={styles.tz}>{t('loads.spainTime')}</Txt>
+    </View>
+  );
+}
+
 function infoLine(i: StageInfo): string {
   return [i.startTime ? t('loads.startTime', { time: i.startTime }) : null,
     i.distanceKm ? `${i.distanceKm} km` : null,
@@ -280,6 +358,10 @@ const styles = themed(() => StyleSheet.create({
   kindDone: { backgroundColor: colors.greenSoft },
   kindOn: { borderColor: colors.jersey },
   kindText: { fontFamily: fonts.bodyMedium, fontSize: type.small, color: colors.ink },
+  times: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.m },
+  timeInput: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.ink, backgroundColor: colors.road, borderRadius: 10,
+               borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: space.m, paddingVertical: 8, minWidth: 100 },
+  tz: { flexBasis: '100%' },
   paste: { gap: space.s, padding: space.m, borderRadius: 12, backgroundColor: colors.paper, borderWidth: 1.5,
            borderStyle: 'dashed', borderColor: colors.jersey },
 }));
