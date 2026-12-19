@@ -348,6 +348,8 @@ export interface PendingLoad {
   last?: boolean;               // última etapa: puntúan las clasificaciones finales
   date: string;
   start_at?: string | null;
+  est_finish_at?: string | null;  // llegada (estimada o cargada)
+  distance_km?: number | null;
   riders?: number;              // lista de salida ya cargada (ciclistas del juego)
   lineup_done?: boolean;
   loaded?: string[];            // clasificaciones ya guardadas de la etapa

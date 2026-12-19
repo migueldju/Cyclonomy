@@ -84,8 +84,10 @@ export const api = {
     rpc<number>('admin_load_results', { p_stage: stageId, p_kind: kind, p_slugs: slugs }),
   // carga asistida: lo pendiente y guardar lo leído de las páginas de PCS
   adminPendingLoads: () => rpc<PendingLoad[]>('admin_pending_loads'),
-  adminSaveStageInfo: (stageId: number, startTime: string | null, distanceKm: number | null, verticalM: number | null) =>
-    rpc<void>('admin_save_stage_info', { p_stage: stageId, p_start_time: startTime, p_distance: distanceKm, p_vertical: verticalM }),
+  adminSaveStageInfo: (stageId: number, startTime: string | null, distanceKm: number | null, verticalM: number | null,
+                       finishTime: string | null = null) =>
+    rpc<void>('admin_save_stage_info', { p_stage: stageId, p_start_time: startTime, p_distance: distanceKm, p_vertical: verticalM,
+                                         p_finish_time: finishTime }),
   adminSaveStartlist: (raceId: number, rows: unknown[]) =>
     rpc<{ riders: number; ours: number; lineup: boolean }>('admin_save_startlist', { p_race: raceId, p_rows: rows }),
   adminSaveResults: (stageId: number, kind: string, rows: unknown[]) =>
