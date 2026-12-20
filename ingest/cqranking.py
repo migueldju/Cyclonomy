@@ -22,6 +22,8 @@ import unicodedata
 
 import requests
 
+from .sources import EXCLUDED_TEAMS
+
 log = logging.getLogger("ingest.cqranking")
 
 BASE = "https://cqranking.com/men/asp/gen/"
@@ -141,12 +143,52 @@ def parse_team(page: str) -> list[dict]:
     return out
 
 
+def parse_team_header(page: str) -> tuple[str | None, str | None]:
+    """Nombre y categoría (WTT, PROT…) de la página de un equipo: el título es «CQ Ranking - NOMBRE - AÑO»."""
+    title = re.search(r"<title>\s*CQ Ranking\s*-\s*(.*?)\s*-\s*\d{4}\s*</title>", page, re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", page)
+    cat = re.search(r"\b(WTT|PROT|CONT|CRS)\b", text)
+    return (htmllib.unescape(title.group(1)).strip() if title else None), (cat.group(1) if cat else None)
+
+
+def next_season_list(year: int) -> list[dict]:
+    """Equipos de una temporada que aún no ha empezado (su ranking está vacío): los del año anterior con su página
+    del año nuevo. Si un equipo cambia de patrocinador cambia de código, y se encuentra el nuevo siguiendo a sus
+    corredores (el equipo del año nuevo de la mayoría de los que se miran); si se reparten, el equipo desaparece."""
+    out: dict[str, dict] = {}
+    for t in parse_team_list(get(f"cqRankingTeam.asp?year={year - 1}")):
+        if t["category"] not in LEVELS:
+            continue
+        code = t["code"]
+        if not parse_team(get(f"team.asp?year={year}&teamcode={code}")):
+            prev = re.findall(r"rider\.asp\?riderid=(\d+)", get(f"team.asp?year={year - 1}&teamcode={code}"), re.I)
+            votes: dict[str, int] = {}
+            for rid in prev[:10]:
+                hit = re.search(rf"year={year}&(?:amp;)?teamcode=([A-Z0-9]+)", get(f"rider.asp?riderid={rid}"))
+                if hit:
+                    votes[hit.group(1)] = votes.get(hit.group(1), 0) + 1
+            ranked = sorted(votes.items(), key=lambda kv: -kv[1]) + [(None, 0), (None, 0)]
+            best, second = ranked[0], ranked[1]
+            if best[1] < 3 or best[1] < 2 * second[1]:     # sin sucesor claro: el equipo desaparece
+                log.info("%s no sigue en %s", t["name"], year)
+                continue
+            code = best[0]
+        name, cat = parse_team_header(get(f"team.asp?year={year}&teamcode={code}"))
+        if code not in out:
+            out[code] = dict(code=code, name=name or t["name"], category=cat)
+    return list(out.values())
+
+
 def fetch_teams(year: int) -> list[dict]:
     """WorldTeams y ProTeams del año con sus corredores: [{code, name, level, riders: [...]}]."""
     teams = []
-    for t in parse_team_list(get(f"cqRankingTeam.asp?year={year}")):
+    listed = parse_team_list(get(f"cqRankingTeam.asp?year={year}")) or next_season_list(year)
+    for t in listed:
         level = LEVELS.get(t["category"] or "")
         if not level:
+            continue
+        if slugify(t["name"]) in EXCLUDED_TEAMS:       # equipos fuera del juego
+            log.info("Equipo excluido: %s", t["name"])
             continue
         riders = parse_team(get(f"team.asp?year={year}&teamcode={t['code']}"))
         teams.append(dict(code=t["code"], name=t["name"], level=level, riders=riders))
@@ -165,6 +207,9 @@ def match_riders(db, riders: list[dict]) -> list[dict]:
         words = set(normalize(r["surname"]).split())
         hits = [(s, n) for s, n in by_birth.get(r["birthdate"], [])
                 if words & (set(normalize(n).split()) | set(s.split("-")))]
+        if len(hits) > 1:                         # gemelos (misma fecha y apellido): desempata el nombre de pila
+            given = normalize(r["given"]).split()[:1]
+            hits = [(s, n) for s, n in hits if set(given) & (set(normalize(n).split()) | set(s.split("-")))]
         if len(hits) == 1:
             out.append(dict(r, slug=hits[0][0], name=hits[0][1], known=True))
         else:
