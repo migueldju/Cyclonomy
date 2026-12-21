@@ -13,7 +13,7 @@ const KITS: [string, string, string, string][] = [
   ['lidl', '#E2231A', '#1A2A5A', 'ltk'],
   ['ineos', '#F28C28', '#FFFFFF', 'igd'],
   ['bahrain', '#1C2541', '#C8102E', 'tbv'],
-  ['decathlon', '#1B2A4A', '#E4002B', 'dat'],
+  ['decathlon', '#2B4FA8', '#E4002B', 'dat'],
   ['ef education', '#EC4E9C', '#FFFFFF', 'efe'],
   ['groupama', '#1D4F91', '#FFFFFF', 'gfc'],
   ['lotto', '#D6001C', '#FFFFFF', 'lot'],
