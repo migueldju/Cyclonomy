@@ -5,6 +5,7 @@
     python -m ingest calendar --season 2027
     python -m ingest cq-teams --season 2027 [--write]      # equipos y ciclistas desde CQranking (sin --write, solo cuenta)
     python -m ingest cq-calendar --season 2027 [--write]   # calendario desde CQranking (sin --write, solo cuenta)
+    python -m ingest cq-results --season 2026 [--write]    # resultados pendientes desde CQranking (sin --write, solo cuenta)
     python -m ingest calendar --season 2026 --from 2026-10-05   # lo que queda de una temporada (pruebas)
     python -m ingest history --season 2026    # resultados de la temporada pasada para las fichas
     python -m ingest photos                   # fotos de Wikimedia Commons (vía Wikidata)
@@ -47,7 +48,8 @@ def main(argv=None):
     c.add_argument("--season", type=int, help="por defecto, la temporada del juego (la de los equipos cargados)")
     c.add_argument("--from", dest="from_date", type=dt.date.fromisoformat,
                    help="solo las carreras que terminan desde esta fecha (AAAA-MM-DD)")
-    for name, desc in (("cq-teams", "equipos y ciclistas desde CQranking"), ("cq-calendar", "calendario desde CQranking")):
+    for name, desc in (("cq-teams", "equipos y ciclistas desde CQranking"), ("cq-calendar", "calendario desde CQranking"),
+                       ("cq-results", "resultados pendientes desde CQranking")):
         q = sub.add_parser(name, help=desc)
         q.add_argument("--season", type=int, required=True)
         q.add_argument("--write", action="store_true", help="escribe en la base de datos (sin esto, solo cuenta)")
@@ -87,6 +89,9 @@ def main(argv=None):
         print(jobs.load_calendar(db, season, args.from_date))
         from .titles import load_titles
         print(load_titles(db, [season - 1, season]), "campeones")      # los títulos vigentes salen de ahí
+    elif args.cmd == "cq-results":
+        from .cq_results import load_results
+        print(load_results(db, args.season, args.write))
     elif args.cmd in ("cq-teams", "cq-calendar"):
         from . import cqranking
         load = cqranking.load_teams if args.cmd == "cq-teams" else cqranking.load_calendar
