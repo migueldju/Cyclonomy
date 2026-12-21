@@ -43,7 +43,14 @@ def get(path: str) -> str:
         wait = MIN_DELAY - (time.time() - _last)
         if wait > 0:
             time.sleep(wait)
-        r = requests.get(BASE + path, headers=HEADERS, timeout=60)
+        try:
+            r = requests.get(BASE + path, headers=HEADERS, timeout=60)
+        except requests.ConnectionError:        # conexión cortada: se espera y se reintenta
+            _last = time.time()
+            if attempt == 2:
+                raise
+            time.sleep(30 * (attempt + 1))
+            continue
         _last = time.time()
         if r.status_code in (429, 500, 502, 503):
             time.sleep(10 * (attempt + 1))
