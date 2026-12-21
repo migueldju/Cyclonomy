@@ -6,6 +6,7 @@ import { HeroCard, Pills } from '@/components/Hero';
 import { Flag } from '@/components/Flag';
 import { RiderRow } from '@/components/RiderRow';
 import { Screen } from '@/components/Screen';
+import { StageProfile } from '@/components/StageProfile';
 import { Empty, ErrorText, Section } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { useLeague } from '@/context/LeagueContext';
@@ -33,6 +34,10 @@ export default function Etapa() {
 
   const st = scores.data?.stage;
   const race = useLoader(() => api.raceDetail(id, st!.race_id), [id, st?.race_id], !!leagueId && !!st?.is_stage_race);
+  // etapas con perfil (para poder desplegarlas aunque no tengan puntos) y si se pueden cargar GPX
+  const profiles = useLoader(() => api.raceProfileStages(st!.race_id), [st?.race_id], !!st?.is_stage_race);
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => { api.isAppAdmin().then(setIsAdmin).catch(() => setIsAdmin(false)); }, []);
   const scored = st?.is_stage_race ? !!race.data?.stages.some((x) => x.status === 'scored') : st?.status === 'scored';
   const ready = st && (!st.is_stage_race || race.data);
   // la pestaña por defecto depende de si ya hay puntos (solo la primera vez: después manda el usuario)
@@ -58,11 +63,17 @@ export default function Etapa() {
                options={[{ value: 'scores', label: t('stage.scores') }, { value: 'entries', label: t('stage.entries') }]} />
       </HeroCard>
       <ErrorText error={scores.error ?? entries.error} />
+      {/* en una clásica, su perfil arriba; en una vuelta, cada etapa lo lleva en su desplegable */}
+      {st && !st.is_stage_race ? (
+        <View style={{ paddingHorizontal: space.l, paddingTop: space.l }}>
+          <StageProfile stageId={st.id} isAdmin={isAdmin} />
+        </View>
+      ) : null}
 
       {tab === 'scores' && scores.data ? (
         st?.is_stage_race ? (
           <RaceScores leagueId={id} race={race.data} loading={race.loading} members={scores.data.members} open={open}
-                     initialStage={st.id} />
+                     initialStage={st.id} profiles={profiles.data ?? []} isAdmin={isAdmin} onProfiles={profiles.reload} />
         ) : (
           <>
             {!scored ? <Txt style={{ paddingHorizontal: space.l + 4, paddingTop: space.l }}>{t('stage.noResultsYet')}</Txt> : null}
@@ -117,9 +128,9 @@ export default function Etapa() {
  * Total de cada equipo en la vuelta; después, cada etapa con su desplegable y, al final, la general (lo que dan las
  * clasificaciones finales), aparte de la última etapa
  */
-function RaceScores({ leagueId, race, loading, members, open, initialStage }: {
+function RaceScores({ leagueId, race, loading, members, open, initialStage, profiles, isAdmin, onProfiles }: {
   leagueId: string; race: RaceDetail | null; loading: boolean; members: StageScores['members'];
-  open: (riderId: number) => void; initialStage?: number;
+  open: (riderId: number) => void; initialStage?: number; profiles: number[]; isAdmin: boolean; onProfiles: () => void;
 }) {
   // se abre ya desplegada la etapa desde la que se llega
   const [openStage, setOpenStage] = useState<string | null>(initialStage != null ? String(initialStage) : null);
@@ -185,6 +196,8 @@ function RaceScores({ leagueId, race, loading, members, open, initialStage }: {
       <Section title={t('calendar.stagesTitle')}>
         {parts.length ? parts.map((x, i) => (
           <StageItem key={x.key} leagueId={leagueId} item={x} last={i === parts.length - 1} open={open}
+                     profile={x.part !== 'final' && (isAdmin || profiles.includes(x.stage.stage_id))} isAdmin={isAdmin}
+                     onProfiles={onProfiles}
                      isOpen={openStage === x.key} onToggle={() => setOpenStage(openStage === x.key ? null : x.key)} />
         )) : <Empty text={loading ? t('common.loading') : t('stage.noResultsYet')} />}
       </Section>
@@ -201,17 +214,19 @@ type StagePart = {
 const partTitle = (x: StagePart) => x.part === 'final' ? t('kind.gc')
   : `${x.stage.number === 0 ? t('race.prologue') : t('race.stageN', { n: x.stage.number })} · ${dayMonth(x.stage.date)}`;
 
-function StageItem({ leagueId, item, isOpen, onToggle, last, open }: {
+function StageItem({ leagueId, item, isOpen, onToggle, last, open, profile, isAdmin, onProfiles }: {
   leagueId: string; item: StagePart; isOpen: boolean; onToggle: () => void; last: boolean;
-  open: (riderId: number) => void;
+  open: (riderId: number) => void; profile: boolean; isAdmin: boolean; onProfiles: () => void;
 }) {
   const { stage, part, winner } = item;
   const scored = stage.status === 'scored';
-  const expanded = isOpen && scored;
-  const data = useLoader(() => api.stageScores(leagueId, stage.stage_id, part), [leagueId, stage.stage_id, part, expanded], expanded);
+  const canOpen = scored || profile;              // se despliega si tiene puntos o perfil (o se le puede cargar)
+  const expanded = isOpen && canOpen;
+  const data = useLoader(() => api.stageScores(leagueId, stage.stage_id, part), [leagueId, stage.stage_id, part, expanded],
+                         expanded && scored);
   return (
     <View style={!last && styles.line}>
-      <Pressable onPress={onToggle} disabled={!scored} accessibilityRole="button" accessibilityState={{ expanded }}
+      <Pressable onPress={onToggle} disabled={!canOpen} accessibilityRole="button" accessibilityState={{ expanded }}
                  style={({ pressed }) => [styles.teamRow, expanded && styles.stageOpen,
                                           pressed && { backgroundColor: expanded ? colors.asphaltSoft : colors.road }]}>
         <View style={{ flex: 1 }}>
@@ -245,12 +260,13 @@ function StageItem({ leagueId, item, isOpen, onToggle, last, open }: {
               : part === 'stage' ? stage.my_points - stage.my_final_points : stage.my_points)}
           </Txt>
         ) : null}
-        {scored ? <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? colors.jersey : colors.inkSoft} />
-          : <Txt variant="small">{t('calendar.pending')}</Txt>}
+        {scored ? null : <Txt variant="small" style={expanded && { color: colors.onDark }}>{t('calendar.pending')}</Txt>}
+        {canOpen ? <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? colors.jersey : colors.inkSoft} /> : null}
       </Pressable>
       {expanded ? (
         <View style={styles.stagePanel}>
-          {data.data ? <StageScoresBody data={data.data} open={open} compact ridersOnly />
+          {profile ? <StageProfile stageId={stage.stage_id} isAdmin={isAdmin} onChange={onProfiles} /> : null}
+          {!scored ? null : data.data ? <StageScoresBody data={data.data} open={open} compact ridersOnly />
             : <Txt variant="small">{t('common.loading')}</Txt>}
         </View>
       ) : null}
