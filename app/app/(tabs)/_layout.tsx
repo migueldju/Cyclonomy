@@ -40,7 +40,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="standings" options={{ title: t('tabs.standings'), tabBarIcon: icon('podium-outline') }} />
       <Tabs.Screen name="calendar" options={{ title: t('tabs.calendar'), tabBarIcon: icon('calendar-outline') }} />
       {/* pantallas dentro de las pestañas (sin botón propio): conservan la barra inferior */}
-      <Tabs.Screen name="ranking" options={{ href: null, header: () => <TopBar back /> }} />
+      {/* en el ordenador, el ranking es un apartado del menú lateral: sin «volver» */}
+      <Tabs.Screen name="ranking" options={{ href: null, header: () => <TopBar back={!wide} /> }} />
       <Tabs.Screen name="moves" options={{ href: null, header: () => <TopBar back /> }} />
       <Tabs.Screen name="rider/[riderId]" options={{ href: null, header: () => <TopBar back /> }} />
     </Tabs>

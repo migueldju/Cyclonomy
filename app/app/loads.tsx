@@ -10,7 +10,7 @@ import { showToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { dayMonth } from '@/lib/format';
+import { dayMonth, gameNow } from '@/lib/format';
 import { Kind, parseResults, parseStageInfo, parseStartlist, pageType, Row, StageInfo, StartRow } from '@/lib/pcsParse';
 import type { PendingLoad } from '@/lib/types';
 import { colors, fonts, space, themed, type } from '@/theme';
@@ -100,7 +100,7 @@ export default function Loads() {
     setProblem(null);
     const info = parseStageInfo(html);
     if (info.date && info.date !== it.date && it.type !== 'startlist') {
-      setReading(null);
+      if (it.type !== 'results') setReading(null);      // en clasificaciones se mantiene lo ya pegado
       setProblem(t('loads.wrongDate', { date: dayMonth(info.date), expected: dayMonth(it.date) }));
       return;
     }
@@ -125,8 +125,14 @@ export default function Loads() {
     const byKind = copied && Object.keys(r.byKind).length <= 1 && r.only.length ? { [pasteKind]: r.only } : r.byKind;
     const wanted = kindsFor(it);
     const found = Object.fromEntries(Object.entries(byKind).filter(([k]) => wanted.includes(k as Kind)));
-    setReading(Object.keys(found).length ? { kind: 'results', byKind: found, info } : null);
-    if (!Object.keys(found).length && (copied || pageType(html) === 'results')) setProblem(t('loads.nothing'));
+    if (!Object.keys(found).length) {
+      if (copied || pageType(html) === 'results') setProblem(t('loads.nothing'));
+      return;                                           // lo pegado antes se mantiene
+    }
+    // se suma a lo ya pegado de las otras pestañas (etapa, general, puntos, montaña) y se guarda todo junto
+    setReading((prev) => prev?.kind === 'results'
+      ? { kind: 'results', byKind: { ...prev.byKind, ...found }, info: info.startTime || info.distanceKm ? info : prev.info }
+      : { kind: 'results', byKind: found, info });
   }, [pasteKind]);
 
   // en el ordenador: Ctrl+V en cualquier sitio de la pantalla pega en la carga abierta
@@ -197,7 +203,8 @@ export default function Loads() {
         }
         showToast(t('loads.savedResults', { kinds: Object.keys(reading.byKind).map((k) => KIND_LABEL[k as Kind]()).join(', ') }));
       }
-      setReading(null);
+      // las clasificaciones pegadas se quedan, por si hay que corregir algo y volver a guardar
+      if (open.type !== 'results') setReading(null);
       if (!WEB || manual) setOpen(null);
       load();
     } catch (e) {
@@ -207,13 +214,12 @@ export default function Loads() {
     }
   }
 
-  // por día, y dentro de cada día listas de salida, horarios y clasificaciones
+  // separadas por tipo (horarios, listas de salida y clasificaciones) y, dentro de cada tipo, por fecha
   const groups = useMemo(() => {
-    const out: [string, PendingLoad[]][] = [];
-    for (const it of items ?? []) {
-      const last = out[out.length - 1];
-      if (last && last[0] === it.date) last[1].push(it);
-      else out.push([it.date, [it]]);
+    const out: [PendingLoad['type'], PendingLoad[]][] = [];
+    for (const type of ['info', 'startlist', 'results'] as const) {
+      const list = (items ?? []).filter((it) => it.type === type);
+      if (list.length) out.push([type, [...list].sort((x, y) => x.date.localeCompare(y.date))]);
     }
     return out;
   }, [items]);
@@ -236,8 +242,9 @@ export default function Loads() {
       <ErrorText error={error} />
       {items && !items.length ? <Empty text={t('loads.empty')} /> : null}
 
-      {groups.map(([date, list]) => (
-        <Section key={date} title={dayMonth(date)} style={{ marginHorizontal: -space.l }}>
+      {groups.map(([type, list]) => (
+        <Section key={type} title={`${t(`loads.section.${type}` as 'loads.section.info')} · ${list.length}`}
+                 style={{ marginHorizontal: -space.l }}>
           {list.map((it) => {
             const active = open === it || (open?.type === it.type && open?.race_id === it.race_id && open?.stage_id === it.stage_id);
             return (
@@ -247,8 +254,12 @@ export default function Loads() {
                     <Txt style={styles.name} numberOfLines={1}>{itemTitle(it)}</Txt>
                     <View style={styles.meta}>
                       <CategoryBadge code={it.category} stageRace={it.stage_race} name={it.race} />
-                      <Txt variant="small">{t(`loads.type.${it.type}` as 'loads.type.info')}</Txt>
+                      <Txt variant="small">{dayMonth(it.date)}</Txt>
                       {it.type === 'startlist' && it.riders ? <Txt variant="small">· {t('loads.ridersLoaded', { n: it.riders })}</Txt> : null}
+                      {/* clasificaciones antes de la llegada prevista: se pueden cargar igual, por si acaba antes */}
+                      {it.type === 'results' && it.est_finish_at && new Date(it.est_finish_at).getTime() > gameNow() ? (
+                        <Txt variant="small">· {t('loads.expectedFinish', { time: madridTime(it.est_finish_at) })}</Txt>
+                      ) : null}
                     </View>
                   </View>
                   {it.type === 'info' ? (
@@ -262,12 +273,17 @@ export default function Loads() {
                     {kindsFor(it).map((k) => {
                       const done = (it.loaded ?? []).includes(k);
                       const target = WEB && active && pasteKind === k;
+                      const pasted = active && reading?.kind === 'results' && !!reading.byKind[k];   // pegada, sin guardar
                       return (
-                        <Pressable key={k} onPress={() => { setOpen(it); setPasteKind(k); setReading(null); setProblem(null); }}
+                        <Pressable key={k} onPress={() => {
+                                     // cambiar de pestaña no borra lo pegado; cambiar de carga, sí
+                                     if (!active) setReading(null);
+                                     setOpen(it); setPasteKind(k); setProblem(null);
+                                   }}
                                    disabled={!WEB} accessibilityRole="button" accessibilityState={{ selected: target }}
                                    style={[styles.kind, done && styles.kindDone, target && styles.kindOn]}>
-                          <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={14}
-                                    color={done ? colors.green : colors.inkSoft} />
+                          <Ionicons name={done ? 'checkmark-circle' : pasted ? 'ellipse' : 'ellipse-outline'} size={14}
+                                    color={done ? colors.green : pasted ? colors.jersey : colors.inkSoft} />
                           <Txt style={styles.kindText}>{KIND_LABEL[k]()}</Txt>
                         </Pressable>
                       );

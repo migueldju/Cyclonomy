@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { HeroCard } from '@/components/Hero';
 import { Button } from '@/components/Button';
-import { Col, Columns } from '@/components/Columns';
+import { useWide } from '@/lib/layout';
 import { PositionJersey } from '@/components/PositionJersey';
 import { MoveRow } from '@/components/MoveRow';
 import { Flag } from '@/components/Flag';
@@ -23,14 +24,20 @@ import { categoryColor, categoryRank, colors, space, themed } from '@/theme';
 
 export default function Inicio() {
   const { leagueId, me } = useLeague();
+  const wide = useWide();
   const id = leagueId ?? '';
   const today = useLoader(() => api.today(id), [id], !!leagueId);
   const calendar = useLoader(() => api.calendar(id), [id], !!leagueId);
-  const top = useLoader(() => api.ranking(id, 3), [id], !!leagueId);
-  const news = useLoader(() => api.moves(id, null, 3), [id], !!leagueId);   // 3: así al abrir se ve hasta el final de los mejores ciclistas
+  const top = useLoader(() => api.ranking(id, 3), [id], !!leagueId && !wide);   // solo se ve en el móvil
+  // noticias: 5 en el ordenador; en el móvil 3, así al abrir se ve hasta el final de los mejores ciclistas
+  const news = useLoader(() => api.moves(id, null, wide ? 5 : 3), [id, wide], !!leagueId);
   const reload = () => { today.reload(); calendar.reload(); top.reload(); news.reload(); };
 
-  const upcoming = (calendar.data ?? []).filter((r) => r.status === 'upcoming' && r.start_date >= todayISO()).slice(0, 5);
+  // en el ordenador, las que se corren hoy no se repiten en las próximas
+  const todayIds = new Set(wide ? (today.data ?? []).map((s) => s.race_id) : []);
+  const upcoming = (calendar.data ?? [])
+    .filter((r) => r.status === 'upcoming' && r.start_date >= todayISO() && !todayIds.has(r.race_id))
+    .slice(0, 5);
 
   // las de hoy: primero las carreras que empiezan hoy (clásicas y primeras etapas); después, por categoría (la más
   // importante arriba) y, dentro de la misma, por hora de salida
@@ -43,10 +50,8 @@ export default function Inicio() {
     startsToday(a) - startsToday(b) || categoryRank(a.category) - categoryRank(b.category)
     || (a.start_at ?? '').localeCompare(b.start_at ?? ''));
 
-  return (
-    <Screen onRefresh={reload} refreshing={today.loading}>
-      <Columns>
-      <Col flex={3}>
+  const summary = (
+    <>
       {/* Mi puesto */}
       <HeroCard style={styles.hero}>
         <PositionJersey position={me?.position} size={56} />
@@ -73,7 +78,11 @@ export default function Inicio() {
           </View>
         </Section>
       ) : null}
+    </>
+  );
 
+  const todayRaces = (
+    <>
       <Section title={`${t('home.today')} · ${dayMonth(todayISO())}`}>
         {todayRows.length ? todayRows.map((s, i) => (
           <StageRow key={s.stage_id} s={s} last={i === todayRows.length - 1}
@@ -81,23 +90,35 @@ export default function Inicio() {
         )) : <Empty text={today.loading ? t('common.loading') : t('home.noToday')} />}
       </Section>
       <ErrorText error={today.error} />
+    </>
+  );
 
+  const nextRaces = (
+    <>
       <Section title={t('home.upcoming')}
                action={<Button small kind="dark" icon="calendar-outline" label={t('tabs.calendar')} onPress={() => router.navigate('/calendar')} />}>
         {upcoming.length ? upcoming.map((r, i) => (
-          <RaceRow key={r.race_id} r={r} last={i === upcoming.length - 1} />
+          <RaceRow key={r.race_id} r={r} last={i === upcoming.length - 1} leagueId={id} />
         )) : <Empty text={calendar.loading ? t('common.loading') : t('home.noUpcoming')} />}
       </Section>
       <ErrorText error={calendar.error} />
-      </Col>
-      <Col flex={2}>
+    </>
+  );
+
+  const latestNews = (
+    <>
       {/* noticias: los últimos movimientos de la liga */}
-      <Section title={t('news.title')}>
+      <Section title={t('news.title')}
+               action={wide ? <Button small kind="dark" icon="time-outline" label={t('moves.history')} onPress={() => router.push('/moves')} /> : undefined}>
         {news.data?.length ? news.data.map((m, i) => (
           <MoveRow key={m.id} m={m} last={i === news.data!.length - 1} myId={me?.member_id} />
         )) : <Empty text={news.loading ? t('common.loading') : t('moves.empty')} />}
       </Section>
+    </>
+  );
 
+  const topRiders = (
+    <>
       <Section title={t('home.topRiders')}
                action={<Button small kind="dark" icon="bar-chart-outline" label={t('ranking.title')} onPress={() => router.push('/ranking')} />}>
         {top.data?.length ? top.data.map((r, i) => (
@@ -121,9 +142,17 @@ export default function Inicio() {
         )) : <Empty text={top.loading ? t('common.loading') : t('home.noRiders')} />}
       </Section>
       <ErrorText error={top.error} />
-      </Col>
-      </Columns>
+    </>
+  );
 
+  // en el ordenador, las noticias van primero y no salen los mejores ciclistas: el ranking está en el menú lateral
+  return (
+    <Screen onRefresh={reload} refreshing={today.loading} adSpace>
+      {summary}
+      {wide ? latestNews : null}
+      {todayRaces}
+      {nextRaces}
+      {wide ? null : <>{latestNews}{topRiders}</>}
     </Screen>
   );
 }
@@ -138,7 +167,8 @@ function StageRow({ s, last, entriesOpen }: { s: TodayRow; last: boolean; entrie
       <ColorBar category={s.category} name={s.race_name} style={styles.swatch} />
       {/* bandera en una columna fija, a la altura del nombre: todas alineadas */}
       <View style={styles.flagCol}><Flag code={s.country} /></View>
-      <View style={{ flex: 1 }}>
+      {/* el nombre lleva a la página de la etapa */}
+      <Pressable style={{ flex: 1 }} onPress={() => router.push(`/stage/${s.stage_id}`)} accessibilityRole="link">
         <Txt variant="lead" numberOfLines={1}>{s.race_name}</Txt>
         <MetaLine>
           <CategoryBadge code={s.category} stageRace={s.is_stage_race} name={s.race_name} />
@@ -146,7 +176,7 @@ function StageRow({ s, last, entriesOpen }: { s: TodayRow; last: boolean; entrie
           <MetaItem icon="trending-up-outline" text={course(s.distance_km, s.vertical_m)} />
           {state}
         </MetaLine>
-      </View>
+      </Pressable>
       {/* antes de la salida: inscribirse; en carrera: en curso; con los puntos ya calculados: puntuaciones */}
       {s.status === 'scored' ? (
         <Button small icon="list-outline" label={t('stage.scores')} onPress={() => router.push(`/stage/${s.stage_id}`)} />
@@ -160,13 +190,23 @@ function StageRow({ s, last, entriesOpen }: { s: TodayRow; last: boolean; entrie
   );
 }
 
-function RaceRow({ r, last }: { r: CalendarRow; last: boolean }) {
+function RaceRow({ r, last, leagueId }: { r: CalendarRow; last: boolean; leagueId: string }) {
+  // el nombre lleva a la página de la carrera (la de su primera etapa, que enseña todas)
+  const [opening, setOpening] = useState(false);
+  const openRace = () => {
+    if (opening) return;
+    setOpening(true);
+    api.raceDetail(leagueId, r.race_id)
+      .then((d) => { if (d.stages[0]) router.push(`/stage/${d.stages[0].stage_id}`); })
+      .catch(() => router.push(`/race/${r.race_id}`))
+      .finally(() => setOpening(false));
+  };
   return (
     <Row last={last}>
       <ColorBar category={r.category} name={r.name} style={styles.swatch} />
       {/* bandera en una columna fija, a la altura del nombre: todas alineadas */}
       <View style={styles.flagCol}><Flag code={r.country} /></View>
-      <View style={{ flex: 1 }}>
+      <Pressable style={{ flex: 1 }} onPress={openRace} accessibilityRole="link">
         <Txt variant="lead" numberOfLines={1}>{r.name}</Txt>
         <MetaLine>
           <CategoryBadge code={r.category} stageRace={r.is_stage_race} name={r.name} />
@@ -175,7 +215,7 @@ function RaceRow({ r, last }: { r: CalendarRow; last: boolean }) {
             ? <MetaItem icon="checkmark-circle" text={t('race.entered', { n: r.my_entry_count, max: r.max_entries })} color={colors.green} />
             : <MetaItem icon="ellipse-outline" text={t('race.notEntered')} />}
         </MetaLine>
-      </View>
+      </Pressable>
       <Button small icon="create-outline" label={t('race.enter')} onPress={() => router.push(`/race/${r.race_id}`)} />
     </Row>
   );

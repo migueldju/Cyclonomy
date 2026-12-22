@@ -6,6 +6,7 @@ import type { ImageSourcePropType } from 'react-native';
 // [palabra, color principal, color secundario, código del minimaillot]
 const KITS: [string, string, string, string][] = [
   ['visma', '#FFD100', '#111111', 'tvl'],
+  ['lease a bike', '#FFD100', '#111111', 'tvl'],
   ['uae', '#F4F4F4', '#C9A15A', 'uad'],
   ['red bull', '#13294B', '#DB0A40', 'rbh'],
   ['soudal', '#2B3A6B', '#F2C230', 'soq'],
@@ -32,8 +33,12 @@ const KITS: [string, string, string, string][] = [
   ['modern adventure', '#6B1F2A', '#C9A15A', 'pec'],
   ['q36.5', '#1B2A4A', '#9B9B9B', 'q36'],
   ['solution tech', '#1E5BB8', '#F2C230', 'tft'],
-  ['novo nordisk', '#1B2A4A', '#FFFFFF', 'tnn'],
+  ['toscana', '#1E5BB8', '#F2C230', 'tft'],
+  ['novo', '#1B2A4A', '#FFFFFF', 'tnn'],
   ['polti', '#F4F4F4', '#D52B1E', 'ptv'],
+  ['visitmalta', '#F4F4F4', '#D52B1E', 'ptv'],
+  ['xefi', '#F4F4F4', '#1E5BB8', 'ten'],
+  ['totalenergies', '#F4F4F4', '#1E5BB8', 'ten'],
   ['tudor', '#1B1B1B', '#C8102E', 'tud'],
   ['unibet', '#3FB8C9', '#7A2BBF', 'urr'],
 ];
@@ -55,7 +60,7 @@ const JERSEYS: Record<string, ImageSourcePropType> = {
   pec: require('../../assets/jerseys/pec.png'), q36: require('../../assets/jerseys/q36.png'),
   tft: require('../../assets/jerseys/tft.png'), tnn: require('../../assets/jerseys/tnn.png'),
   ptv: require('../../assets/jerseys/ptv.png'), tud: require('../../assets/jerseys/tud.png'),
-  urr: require('../../assets/jerseys/urr.png'),
+  urr: require('../../assets/jerseys/urr.png'), ten: require('../../assets/jerseys/ten.png'),
 };
 
 const DEFAULT_KIT: [string, string] = ['#9AA5AA', '#FFFFFF'];

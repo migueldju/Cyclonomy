@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Chips } from '@/components/Chips';
+import { Chip, Chips } from '@/components/Chips';
+import { Dropdown, DropdownItem } from '@/components/Dropdown';
 import { Flag } from '@/components/Flag';
 import { RangeSlider } from '@/components/RangeSlider';
 import { RiderAvatar } from '@/components/RiderAvatar';
@@ -15,12 +16,27 @@ import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { useWide } from '@/lib/layout';
-import { moneyShort, points } from '@/lib/format';
+import { moneyShort, percent, points } from '@/lib/format';
 import type { RankingRow } from '@/lib/types';
 import { cardShadow, colors, fonts, space, themed, type } from '@/theme';
 
-// Propietario: todos, libres, míos o los de un jugador concreto (member_id)
-type Owner = 'all' | 'free' | 'mine' | string;
+// Propietario: todos, libres, míos, los de los demás jugadores o los de uno concreto (member_id)
+type Owner = 'all' | 'free' | 'mine' | 'others' | string;
+
+// Orden de la lista, de mayor a menor (o al revés). A igualdad se mantiene el del servidor: puntos de la temporada,
+// valor y nombre
+type Sort = 'points' | 'form' | 'price' | 'growth';
+const SORTS: Record<Sort, (a: RankingRow, b: RankingRow, dir: 1 | -1) => number> = {
+  points: (a, b, dir) => dir * (a.season_points - b.season_points),
+  form: (a, b, dir) => dir * (a.points_15d - b.points_15d),
+  price: (a, b, dir) => dir * (a.market_value - b.market_value),
+  growth: byGrowth,
+};
+// los que hace 7 días aún no tenían valor, al final en los dos sentidos
+function byGrowth(a: RankingRow, b: RankingRow, dir: 1 | -1) {
+  if (a.growth_7d == null || b.growth_7d == null) return Number(a.growth_7d == null) - Number(b.growth_7d == null);
+  return dir * (a.growth_7d - b.growth_7d);
+}
 
 // Escalones de la barra de valor: más finos en la zona barata, donde están la mayoría de los ciclistas.
 // El último es "sin límite".
@@ -38,12 +54,20 @@ export default function Ranking() {
   const id = leagueId ?? '';
   const { data, error, loading, reload } = useLoader(() => api.ranking(id), [id], !!leagueId);
   const [query, setQuery] = useState('');
-  const [owner, setOwner] = useState<Owner>('all');
   const [low, setLow] = useState(0);
   const [high, setHigh] = useState(LAST_STEP);
-
-  // el puesto es el del ranking completo, aunque se filtre
-  const ranked = useMemo(() => (data ?? []).map((r, i) => ({ ...r, rank: i + 1 })), [data]);
+  // «otros jugadores» y el orden, solo en la web de escritorio (con la ventana estrecha no se aplican: no se ven)
+  const wide = useWide();
+  const [chosenOwner, setOwner] = useState<Owner>('all');
+  const [picked, setPicked] = useState<string[]>([]);      // con «otros jugadores»: solo los de estos (vacío: todos)
+  const [chosenSort, setSort] = useState<Sort>('points');
+  const [chosenDesc, setDesc] = useState(true);
+  const owner = !wide && chosenOwner === 'others' ? 'all' : chosenOwner;
+  const sort = wide ? chosenSort : 'points';
+  const desc = !wide || chosenDesc;
+  // el puesto es el de la lista completa en el orden elegido, aunque se filtre
+  const ranked = useMemo(() => [...(data ?? [])].sort((a, b) => SORTS[sort](a, b, desc ? -1 : 1))
+    .map((r, i) => ({ ...r, rank: i + 1 })), [data, sort, desc]);
 
   const owners = useMemo(() => {
     const seen = new Map<string, string>();
@@ -56,19 +80,70 @@ export default function Ranking() {
     const min = VALUE_STEPS[low];
     const max = VALUE_STEPS[high];
     return ranked.filter((r) =>
-      (owner === 'all' || (owner === 'free' ? !r.owner_member_id : owner === 'mine' ? r.is_mine : r.owner_member_id === owner))
+      (owner === 'all' || (owner === 'free' ? !r.owner_member_id : owner === 'mine' ? r.is_mine
+        : owner === 'others' ? !!r.owner_member_id && !r.is_mine && (!picked.length || picked.includes(r.owner_member_id))
+        : r.owner_member_id === owner))
       && r.market_value >= min && r.market_value <= max
       && (!q || normalize(r.name).includes(q) || normalize(r.pro_team ?? '').includes(q)));
-  }, [ranked, query, owner, low, high]);
+  }, [ranked, query, owner, picked, low, high]);
 
-  const ownerChips: [Owner, string][] = [['all', t('ranking.all')], ['free', t('ranking.free')], ['mine', t('ranking.mine')], ...owners];
+  const ownerChips: [Owner, string][] = [['all', t('ranking.all')], ['free', t('ranking.free')], ['mine', t('ranking.mine')]];
+  const sorts: [Sort, string][] = [
+    ['points', t('ranking.sortPoints')], ['form', t('ranking.sortForm')], ['price', t('ranking.sortPrice')], ['growth', t('ranking.sortGrowth')],
+  ];
+  const togglePicked = (memberId: string) => {
+    setOwner('others');
+    setPicked(picked.includes(memberId) ? picked.filter((m) => m !== memberId) : [...picked, memberId]);
+  };
+  const pickedNames = owners.filter(([m]) => picked.includes(m)).map(([, name]) => name).join(', ');
+  // pulsar el criterio ya elegido le da la vuelta; uno nuevo empieza de mayor a menor
+  const pickSort = (next: Sort) => { setDesc(next === sort ? !desc : true); setSort(next); };
+  const arrow = desc ? 'arrow-down' : 'arrow-up';
 
-  const wide = useWide();
+  const ownerFilter = (
+    <View style={{ gap: space.xs, zIndex: 2 }}>
+      <Txt variant="label">{t('ranking.owner')}</Txt>
+      <View style={styles.line}>
+        {ownerChips.map(([code, name]) => (
+          <Chip key={code} text={name} on={owner === code} style={styles.third} onPress={() => { setOwner(code); setPicked([]); }} />
+        ))}
+      </View>
+      <View style={[styles.line, { marginTop: space.xs }]}>
+        <Chip text={t('ranking.others')} on={owner === 'others'} onPress={() => { setOwner('others'); setPicked([]); }} />
+        <Dropdown text={pickedNames || t('ranking.choosePlayers')} label={t('ranking.others')} active={picked.length > 0}>
+          {owners.map(([memberId, name]) => (
+            <DropdownItem key={memberId} text={name} on={picked.includes(memberId)} onPress={() => togglePicked(memberId)}
+                          icon={picked.includes(memberId) ? 'checkbox' : 'square-outline'} />
+          ))}
+        </Dropdown>
+      </View>
+    </View>
+  );
+
+  const sortFilter = (
+    <View style={{ gap: space.xs, zIndex: 1 }}>
+      <Txt variant="label">{t('ranking.sort')}</Txt>
+      <View style={styles.line}>
+        <Dropdown text={sorts.find(([code]) => code === sort)![1]} label={t('ranking.sort')}>
+          {sorts.map(([code, name]) => (
+            <DropdownItem key={code} text={name} on={code === sort} icon={code === sort ? arrow : undefined} onPress={() => pickSort(code)} />
+          ))}
+        </Dropdown>
+        {/* la flecha, también fuera del menú: cambia entre mayor y menor de un toque */}
+        <Pressable onPress={() => setDesc(!desc)} accessibilityRole="button" accessibilityLabel={t('ranking.sort')} style={styles.arrow}>
+          <Ionicons name={arrow} size={18} color={colors.ink} />
+        </Pressable>
+      </View>
+    </View>
+  );
+
   const filters = (
           <View style={styles.filters}>
-            <Txt variant="display">{t('ranking.title')}</Txt>
+            <Txt variant="display">{wide ? t('admin.riders') : t('ranking.title')}</Txt>
             <SearchField value={query} onChangeText={setQuery} placeholder={t('ranking.search')} />
-            <Chips label={t('ranking.owner')} items={ownerChips} value={owner} onChange={setOwner} />
+            {wide ? ownerFilter : (
+              <Chips label={t('ranking.owner')} items={[...ownerChips, ...owners]} value={owner} onChange={setOwner} />
+            )}
             <View style={{ gap: space.xs }}>
               <View style={styles.valueHead}>
                 <Txt variant="label">{t('rider.marketValue')}</Txt>
@@ -82,6 +157,7 @@ export default function Ranking() {
               <RangeSlider steps={VALUE_STEPS.length} low={low} high={high} label={t('rider.marketValue')}
                            onChange={(l, h) => { setLow(l); setHigh(h); }} />
             </View>
+            {wide ? sortFilter : null}
           </View>
   );
 
@@ -102,19 +178,21 @@ export default function Ranking() {
         ListEmptyComponent={<Txt variant="small" style={{ padding: space.l, paddingHorizontal: space.l + 4 }}>
           {loading ? t('common.loading') : t('ranking.noMatch')}
         </Txt>}
-        renderItem={({ item, index }) => <RankRow r={item} first={index === 0} last={index === rows.length - 1} />}
+        renderItem={({ item, index }) => <RankRow r={item} sort={sort} first={index === 0} last={index === rows.length - 1} />}
       />
     </View>
   );
 }
 
-function RankRow({ r, first, last }: { r: RankingRow & { rank: number }; first: boolean; last: boolean }) {
+function RankRow({ r, sort, first, last }: { r: RankingRow & { rank: number }; sort: Sort; first: boolean; last: boolean }) {
+  const wide = useWide();
+  const growth = sort === 'growth';
   const owner = r.is_mine ? t('rider.yours') : r.owner_team ?? t('rider.free');
   return (
     <Pressable onPress={() => router.push(`/rider/${r.rider_id}`)} accessibilityRole="button"
                style={({ pressed }) => [styles.row, first && styles.rowFirst, last && styles.rowLast,
                                         pressed && { backgroundColor: colors.road }]}>
-      <Txt variant="number" style={styles.rank}>{r.rank}</Txt>
+      <Txt variant="number" style={[styles.rank, wide && { width: 36 }]}>{r.rank}</Txt>
       <RiderAvatar url={r.photo_url} name={r.name} team={r.pro_team} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.nameLine}>
@@ -125,7 +203,16 @@ function RankRow({ r, first, last }: { r: RankingRow & { rank: number }; first: 
           {r.pro_team ?? t('rider.noTeam')} · <Txt variant="small" style={r.is_mine ? styles.mine : undefined}>{owner}</Txt>
         </Txt>
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
+      {/* al ordenar por crecimiento o por forma, el dato por el que se ordena */}
+      {growth || sort === 'form' ? (
+        <View style={styles.metric}>
+          <Txt variant="number" style={growth && r.growth_7d ? { color: r.growth_7d > 0 ? colors.green : colors.red } : undefined}>
+            {growth ? percent(r.growth_7d) : points(r.points_15d)}
+          </Txt>
+          <Txt variant="small">{t('ranking.lastDays', { n: growth ? 7 : 15 })}</Txt>
+        </View>
+      ) : null}
+      <View style={{ alignItems: 'flex-end', minWidth: 90 }}>
         <Txt variant="number">{points(r.season_points)}</Txt>
         <Txt variant="small">{moneyShort(r.market_value)}</Txt>
       </View>
@@ -150,6 +237,12 @@ const styles = themed(() => StyleSheet.create({
   },
   rowFirst: { borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   rowLast: { borderBottomLeftRadius: 16, borderBottomRightRadius: 16, borderBottomWidth: 0 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  third: { flex: 1, alignItems: 'center', paddingHorizontal: space.s },
+  arrow: {
+    width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line,
+  },
+  metric: { alignItems: 'flex-end', marginRight: space.l },
   rank: { width: 28, color: colors.inkSoft },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   valueHead: { flexDirection: 'row', justifyContent: 'space-between' },

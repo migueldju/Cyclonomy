@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Flag } from '@/components/Flag';
 import { BottomFill } from '@/components/Screen';
@@ -16,7 +16,7 @@ import { course, dateTime, dayMonth, ordinal, parseDay, points, todayISO } from 
 import { CategoryBadge, ColorBar, MetaItem, MetaLine } from '@/components/Meta';
 import { stageLabel } from '@/lib/stages';
 import type { CalendarRow, RaceDetail } from '@/lib/types';
-import { cardShadow, categoryColor, categoryName, categoryRank, colors, fonts, space, themed, type } from '@/theme';
+import { cardShadow, categoryColor, categoryName, categoryOrder, categoryRank, colors, fonts, raceColors, space, themed, type } from '@/theme';
 
 export default function Calendario() {
   const { leagueId } = useLeague();
@@ -49,6 +49,9 @@ export default function Calendario() {
   const dayRaces = rows.filter((r) => r.start_date <= day && day <= r.end_date)
     .sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
 
+  // en el ordenador, debajo de cada mes, qué significa cada color (solo las categorías que hay en el calendario)
+  const legend = wide && rows.length ? <Legend categories={new Set(rows.map((r) => r.category))} /> : null;
+
   // un mes por página: se desliza a izquierda y derecha
   const monthPager = (
       <FlatList
@@ -60,7 +63,7 @@ export default function Calendario() {
         initialScrollIndex={startIndex}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         renderItem={({ item, index }) => (
-          <MonthGrid month={item} width={width} races={rows} selected={day} onSelect={setDay}
+          <MonthGrid month={item} width={width} races={rows} selected={day} onSelect={setDay} below={legend}
                      onPrev={index > 0 ? () => pager.current?.scrollToIndex({ index: index - 1 }) : undefined}
                      onNext={index < months.length - 1 ? () => pager.current?.scrollToIndex({ index: index + 1 }) : undefined} />
         )}
@@ -69,7 +72,7 @@ export default function Calendario() {
   const header = (
     <>
       {wide ? null : monthPager}
-      <Txt variant="title" style={styles.dayTitle}>{dayTitle(day)}</Txt>
+      <Txt variant="title" style={[styles.dayTitle, wide && styles.dayTitleWide]}>{dayTitle(day)}</Txt>
       <ErrorText error={error} />
     </>
   );
@@ -94,7 +97,7 @@ export default function Calendario() {
   );
   return wide ? (
     <View style={styles.wide}>
-      <View style={{ width }}>{monthPager}</View>
+      <ScrollView style={{ width, flexGrow: 0, flexShrink: 0 }} showsVerticalScrollIndicator={false}>{monthPager}</ScrollView>
       {list}
     </View>
   ) : list;
@@ -125,14 +128,45 @@ const MAX_DOTS = 5;       // carreras de un día que caben como puntos
 const ROW_H = 66;         // alto de una semana
 const LANE_TOP = 45;      // donde empiezan las líneas de las vueltas
 
+/** Una barra del mes: una vuelta, o varias del mismo color que coinciden en días */
+interface Bar { key: string; category: string; name: string; start: string; end: string }
+
+/** Junta en una sola barra las vueltas del mismo color que coinciden algún día */
+function mergeTours(tours: CalendarRow[]): Bar[] {
+  const out: (Bar & { color: string })[] = [];
+  for (const r of [...tours].sort((p, q) => p.start_date.localeCompare(q.start_date))) {
+    const color = raceColors(r.category, r.name).join();
+    const same = out.find((b) => b.color === color && r.start_date <= b.end);
+    if (same) { if (r.end_date > same.end) same.end = r.end_date; }
+    else out.push({ key: String(r.race_id), color, category: r.category, name: r.name, start: r.start_date, end: r.end_date });
+  }
+  return out;
+}
+
+/** Barras de una semana con su línea, de más a menos importante; las que no caben en las tres líneas no salen */
+function weekLanes(bars: Bar[], from: string, to: string): (Bar & { lane: number })[] {
+  const lanes: Bar[][] = Array.from({ length: LANES }, () => []);
+  const out: (Bar & { lane: number })[] = [];
+  const here = bars.filter((b) => b.start <= to && b.end >= from)
+    .sort((p, q) => categoryRank(p.category) - categoryRank(q.category) || p.start.localeCompare(q.start));
+  for (const b of here) {
+    const lane = lanes.findIndex((l) => l.every((o) => o.end < b.start || o.start > b.end));
+    if (lane < 0) continue;
+    lanes[lane].push(b);
+    out.push({ ...b, lane });
+  }
+  return out;
+}
+
 /**
  * Cuadrícula de un mes (semanas de lunes a domingo). Las vueltas por etapas son una línea continua de su color que
  * cruza los días que duran; las carreras de un día, un punto bajo el número. Todo va a alturas fijas: el número, los
  * puntos y las tres líneas quedan alineados en todos los días.
  */
-export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onNext }: {
+export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onNext, below }: {
   month: string; width: number; races: CalendarRow[]; selected: string; onSelect: (d: string) => void;
   onPrev?: () => void; onNext?: () => void;
+  below?: ReactNode;              // debajo de la tarjeta del mes (la leyenda, en el ordenador)
 }) {
   const [y, m] = month.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
@@ -145,7 +179,9 @@ export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onN
   const cell = (width - space.l * 2 - space.s * 2) / 7;
 
   // cada vuelta, en su línea: las más importantes primero, y cada una en la primera línea que tenga libre esos días
-  const { tours, lane, singles } = useMemo(() => {
+  // (en el ordenador, en cambio, las del mismo color que coinciden van en una sola barra: ver mergeTours y weekLanes)
+  const wide = useWide();
+  const { tours, lane, singles, merged } = useMemo(() => {
     const first = iso(y, m, 1), last = iso(y, m, days);
     const here = races.filter((r) => r.start_date <= last && r.end_date >= first);
     const multi = here.filter((r) => r.start_date !== r.end_date)
@@ -158,7 +194,7 @@ export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onN
       taken[l].push(r);
       where.set(r.race_id, l);
     }
-    return { tours: multi, lane: where, singles: here.filter((r) => r.start_date === r.end_date) };
+    return { tours: multi, lane: where, singles: here.filter((r) => r.start_date === r.end_date), merged: mergeTours(multi) };
   }, [races, y, m, days]);
 
   const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
@@ -183,16 +219,20 @@ export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onN
       {weeks.map((week, w) => {
         const from = week.find((d) => d != null)!, to = [...week].reverse().find((d) => d != null)!;
         const weekFrom = iso(y, m, from), weekTo = iso(y, m, to);
+        const bars = wide ? weekLanes(merged, weekFrom, weekTo) : tours
+          .map((r) => ({ key: String(r.race_id), category: r.category, name: r.name, start: r.start_date, end: r.end_date,
+                         lane: lane.get(r.race_id) ?? 0 }))
+          .filter((b) => b.lane < LANES && b.start <= weekTo && b.end >= weekFrom);
         return (
           <View key={w} style={{ height: ROW_H }}>
             <View style={styles.week}>
               {week.map((d, i) => {
                 if (d == null) return <View key={`x${i}`} style={{ width: cell }} />;
                 const date = iso(y, m, d);
-                // puntos: las carreras de un día y las vueltas que no han cabido en las líneas
+                // puntos: las carreras de un día (y, en el móvil, las vueltas que no han cabido en las líneas)
                 const dots = [
                   ...singles.filter((r) => r.start_date === date),
-                  ...tours.filter((r) => (lane.get(r.race_id) ?? 0) >= LANES && r.start_date <= date && date <= r.end_date),
+                  ...(wide ? [] : tours).filter((r) => (lane.get(r.race_id) ?? 0) >= LANES && r.start_date <= date && date <= r.end_date),
                 ].sort((p, q) => categoryRank(p.category) - categoryRank(q.category));
                 const on = date === selected;
                 return (
@@ -213,16 +253,14 @@ export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onN
             </View>
             {/* las vueltas: un tramo por semana, redondeado solo donde la carrera empieza o acaba de verdad */}
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              {tours.map((r) => {
-                const l = lane.get(r.race_id) ?? 0;
-                if (l >= LANES || r.start_date > weekTo || r.end_date < weekFrom) return null;
-                const starts = r.start_date >= weekFrom, ends = r.end_date <= weekTo;
-                const a = week.indexOf(starts ? Number(r.start_date.slice(8)) : from);
-                const z = week.indexOf(ends ? Number(r.end_date.slice(8)) : to);
+              {bars.map((b) => {
+                const starts = b.start >= weekFrom, ends = b.end <= weekTo;
+                const a = week.indexOf(starts ? Number(b.start.slice(8)) : from);
+                const z = week.indexOf(ends ? Number(b.end.slice(8)) : to);
                 return (
-                  <ColorBar key={r.race_id} category={r.category} name={r.name} horizontal
+                  <ColorBar key={b.key} category={b.category} name={b.name} horizontal
                             style={{
-                              position: 'absolute', top: LANE_TOP + l * 6, height: 4,
+                              position: 'absolute', top: LANE_TOP + b.lane * 6, height: 4,
                               left: a * cell + (starts ? 5 : 0), width: (z - a + 1) * cell - (starts ? 5 : 0) - (ends ? 5 : 0),
                               borderTopLeftRadius: starts ? 2 : 0, borderBottomLeftRadius: starts ? 2 : 0,
                               borderTopRightRadius: ends ? 2 : 0, borderBottomRightRadius: ends ? 2 : 0,
@@ -234,6 +272,42 @@ export function MonthGrid({ month, width, races, selected, onSelect, onPrev, onN
         );
       })}
       </View>
+      {below}
+    </View>
+  );
+}
+
+/** Leyenda del mes: el color de cada categoría y la forma de cada tipo de carrera (línea, vuelta; punto, un día) */
+function Legend({ categories }: { categories: Set<string> }) {
+  // las cronos de los campeonatos comparten color con su prueba en línea: una sola entrada
+  const codes = categoryOrder.filter((c) => !c.endsWith('_ITT') && (categories.has(c) || categories.has(`${c}_ITT`)));
+  // el Tour, solo en la primera fila; los campeonatos, en las últimas
+  const championship = (c: string) => ['WC', 'CC', 'NC'].includes(c);
+  const group = (list: string[]) => (
+    <View style={styles.legendItems}>
+      {list.map((c, i) => (
+        <View key={c} style={[styles.legendItem, i % 2 === 1 && styles.legendRight]}>
+          <ColorBar category={c} horizontal style={styles.legendBar} />
+          <Txt variant="small" style={styles.legendText}>{categoryName(c)}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+  return (
+    <View style={styles.legend}>
+      <View style={[styles.legendItems, styles.legendShapes]}>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendBar, { backgroundColor: colors.inkSoft }]} />
+          <Txt variant="small" style={styles.legendText}>{t('calendar.stageRace')}</Txt>
+        </View>
+        <View style={[styles.legendItem, styles.legendRight]}>
+          <View style={styles.legendDotBox}><View style={[styles.dot, { backgroundColor: colors.inkSoft }]} /></View>
+          <Txt variant="small" style={styles.legendText}>{t('race.oneDayRace')}</Txt>
+        </View>
+      </View>
+      {group(codes.filter((c) => c === 'TDF'))}
+      {group(codes.filter((c) => c !== 'TDF' && !championship(c)))}
+      {group(codes.filter(championship))}
     </View>
   );
 }
@@ -245,6 +319,8 @@ function RaceItem({ r, day, open, onToggle, leagueId }: {
 }) {
   const stage = r.stages.find((x) => x.date === day);
   const last = Math.max(0, ...r.stages.map((x) => x.number));
+  // en el ordenador, quien ganó ese día, a la derecha; sustituye a «terminada»
+  const winner = useWide() ? stage?.winner : null;
   return (
     <View style={styles.item}>
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.itemHead}>
@@ -257,9 +333,19 @@ function RaceItem({ r, day, open, onToggle, leagueId }: {
             <CategoryBadge code={r.category} stageRace={r.is_stage_race} name={r.name} />
             <MetaItem icon="flag-outline" text={stageLabel(r.is_stage_race, stage?.number, last)} />
             {/* solo se marca la que ya ha terminado */}
-            {r.status === 'finished' ? <MetaItem icon="checkmark-circle-outline" text={status(r.status)} /> : null}
+            {r.status === 'finished' && !winner ? <MetaItem icon="checkmark-circle-outline" text={status(r.status)} /> : null}
           </MetaLine>
         </View>
+        {winner ? (
+          <View style={styles.dayWinner} accessibilityLabel={`${t('calendar.winner')}: ${winner.name}`}>
+            <View style={styles.dayWinnerName}>
+              <Ionicons name="trophy" size={13} color={colors.jersey} />
+              <Flag code={winner.nationality} />
+              <Txt numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.bodyMedium }}>{winner.name}</Txt>
+            </View>
+            {winner.team ? <Txt variant="small" numberOfLines={1} style={{ textAlign: 'right' }}>{winner.team}</Txt> : null}
+          </View>
+        ) : null}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.inkSoft}
                   accessibilityLabel={open ? t('common.close') : t('common.see')} />
       </Pressable>
@@ -407,11 +493,24 @@ const styles = themed(() => StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3 },
   dotMore: { backgroundColor: colors.line },
   dayTitle: { paddingHorizontal: space.l + 4, paddingTop: space.xs, paddingBottom: space.s },
+  // en el ordenador la fecha empieza a la altura de la tarjeta del mes (su margen, menos el aire de la línea de texto)
+  dayTitleWide: { paddingTop: space.l - 4 },
+  legend: { backgroundColor: colors.paper, borderRadius: 20, padding: space.l, marginTop: space.m, gap: space.s, ...cardShadow },
+  legendItems: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.s },
+  legendShapes: { paddingBottom: space.m, marginBottom: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  // la primera columna, algo más ancha: «Grandes Vueltas (Giro, Vuelta)» cabe en una línea
+  legendItem: { width: '55%', flexDirection: 'row', alignItems: 'center', gap: space.s, paddingRight: 4 },
+  legendRight: { width: '45%', paddingRight: 0 },
+  legendBar: { width: 18, height: 4, borderRadius: 2 },
+  legendDotBox: { width: 18, alignItems: 'center' },
+  legendText: { flexShrink: 1 },
   item: {
     backgroundColor: colors.paper, marginHorizontal: space.l, marginBottom: space.s, borderRadius: 16, overflow: 'hidden',
     ...cardShadow,
   },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l },
+  dayWinner: { alignItems: 'flex-end', maxWidth: '42%', gap: 2 },
+  dayWinnerName: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
   swatch: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
   flagCol: { width: 18, alignSelf: 'flex-start', marginTop: 6 },     // 6 = (alto de línea 24 − bandera 12) / 2
   detail: { paddingHorizontal: space.l, paddingBottom: space.l },

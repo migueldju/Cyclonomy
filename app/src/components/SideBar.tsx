@@ -16,6 +16,7 @@ const ITEMS: { path: string; label: string; icon: IconName }[] = [
   { path: '/squad', label: 'tabs.squad', icon: 'people-outline' },
   { path: '/standings', label: 'tabs.standings', icon: 'podium-outline' },
   { path: '/calendar', label: 'tabs.calendar', icon: 'calendar-outline' },
+  { path: '/ranking', label: 'admin.riders', icon: 'bicycle-outline' },
 ];
 
 /** Menú lateral de la web de escritorio: hace de barra de pestañas y de barra superior (equipo, puesto y dinero) */

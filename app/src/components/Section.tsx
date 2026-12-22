@@ -8,10 +8,11 @@ import { Txt } from './Txt';
 export function Section({ title, action, children, style }: {
   title?: string; action?: ReactNode; children: ReactNode; style?: ViewStyle;
 }) {
+  const wide = useWide();
   return (
     <View style={[styles.section, style]}>
       {title ? (
-        <View style={styles.head}>
+        <View style={[styles.head, wide && styles.headWide]}>
           <Txt variant="title">{title}</Txt>
           {action}
         </View>
@@ -43,7 +44,7 @@ export function ListSection<T>({ title, action, style, items, render, empty, min
   return (
     <View style={[styles.section, style]}>
       {title ? (
-        <View style={styles.head}>
+        <View style={[styles.head, styles.headWide]}>
           <Txt variant="title">{title}</Txt>
           {action}
         </View>
@@ -84,6 +85,8 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: space.l + 4, marginBottom: space.s,
   },
+  // en el ordenador, el botón de la cabecera a plomo con los de las filas (margen de la tarjeta + el de la fila)
+  headWide: { paddingRight: space.l * 2 },
   body: {
     backgroundColor: colors.paper, marginHorizontal: space.l, borderRadius: radius.l, overflow: 'hidden', ...cardShadow,
   },

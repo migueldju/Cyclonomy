@@ -167,7 +167,7 @@ export interface CalendarRow {
   max_entries: number;
   my_entry_count: number;
   status: 'upcoming' | 'live' | 'finished';
-  stages: { number: number; date: string }[];
+  stages: { number: number; date: string; winner?: { name: string; nationality: string | null; team: string | null } | null }[];
 }
 
 export interface TodayRow {
@@ -289,6 +289,8 @@ export interface RankingRow {
   owner_team: string | null;
   is_mine: boolean;
   photo_url: string | null;
+  growth_7d: number | null;            // % de valor en los últimos 7 días; null si entonces aún no tenía valor
+  points_15d: number;                  // puntos de los últimos 15 días
 }
 
 export type ResultKind = 'stage' | 'gc' | 'points' | 'kom';
