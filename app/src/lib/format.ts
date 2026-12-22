@@ -18,6 +18,13 @@ export function points(v: number | null | undefined): string {
   return v == null ? '—' : t('fmt.points', { n: thousands(v) });
 }
 
+/** +5,2 % · −3 % · 0 % */
+export function percent(v: number | null | undefined): string {
+  if (v == null) return '—';
+  const n = Math.abs(v).toFixed(1).replace(/\.0$/, '');
+  return `${n === '0' ? '' : v > 0 ? '+' : '−'}${n.replace('.', t('fmt.decimal'))} %`;
+}
+
 /** 180 km · 1.758 m+ (lo que se sepa); vacío si no hay nada */
 export function course(km: number | null | undefined, vertical: number | null | undefined): string {
   return [km ? `${thousands(km)} km` : '', vertical ? `${thousands(vertical)} m+` : ''].filter(Boolean).join(' · ');

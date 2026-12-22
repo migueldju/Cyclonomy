@@ -12,6 +12,17 @@ export function useWide() {
   return Platform.OS === 'web' && width >= WIDE_FROM;
 }
 
+/** Hueco libre a la derecha del contenido, para anuncios: caben los formatos de 300 px de ancho, con su margen */
+export const AD_SPACE = 340;
+const AD_FROM = 1200;           // con la ventana más estrecha no se reserva: el contenido quedaría apretado
+const AD_CONTENT_MAX = 1100;
+
+/** Ancho del contenido cuando se deja libre el hueco de los anuncios; null si no se reserva (móvil o ventana estrecha) */
+export function useAdContentWidth() {
+  const { width } = useWindowDimensions();
+  return Platform.OS === 'web' && width >= AD_FROM ? Math.min(width - SIDEBAR_WIDTH - AD_SPACE, AD_CONTENT_MAX) : null;
+}
+
 /** Ancho real de la columna única (el de la ventana, hasta MAX_WIDTH) */
 export function useContentWidth() {
   return Math.min(useWindowDimensions().width, MAX_WIDTH);

@@ -27,7 +27,8 @@ export default function Movimientos() {
         <Txt variant="display">{t('moves.title')}</Txt>
         <Chips label={t('moves.player')} items={chips} value={player} onChange={setPlayer} />
       </HeroCard>
-      <ListSection style={{ marginTop: space.l }} items={moves.data ?? []}
+      {/* una sola lista a todo lo ancho, de arriba abajo (sin partir en dos columnas) */}
+      <ListSection style={{ marginTop: space.l }} min={Infinity} items={moves.data ?? []}
                    empty={<Empty text={moves.loading ? t('common.loading') : t('moves.empty')} />}
                    render={(m, last) => <MoveRow key={m.id} m={m} last={last} myId={me?.member_id} />} />
       <ErrorText error={moves.error ?? members.error} />

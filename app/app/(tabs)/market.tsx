@@ -6,6 +6,7 @@ import { HeroCard, StatTile, StatTiles } from '@/components/Hero';
 import { AdSlot, InfoButton } from '@/components/Info';
 import { Button } from '@/components/Button';
 import { ActionSheet, AmountSheet, SheetAction } from '@/components/Modal';
+import { ListingPanel } from '@/components/ListingPanel';
 import { OffersSection } from '@/components/OffersSection';
 import { RiderRow } from '@/components/RiderRow';
 import { Screen } from '@/components/Screen';
@@ -15,6 +16,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
+import { useWide } from '@/lib/layout';
 import { countdown, dateTime, money, moneyShort, points } from '@/lib/format';
 import type { MarketRow } from '@/lib/types';
 import { colors, fonts, space, themed, type } from '@/theme';
@@ -32,7 +34,20 @@ export default function Mercado() {
   const free = rows.filter((r) => !r.seller_member_id);
 
   // tocar: mi venta -> acciones de la venta; una puja mía -> cambiarla o retirarla; si no, pujar
-  const open = (r: MarketRow) => (r.is_mine || r.my_bid ? setPicked(r) : setBidding(r));
+  // en el ordenador, en vez del diálogo se abre un panel debajo de la fila, y puede haber varios abiertos
+  const wide = useWide();
+  const [opened, setOpened] = useState<number[]>([]);
+  const toggle = (listingId: number) => setOpened((o) => (o.includes(listingId) ? o.filter((x) => x !== listingId) : [...o, listingId]));
+  const open = (r: MarketRow) => (wide ? toggle(r.listing_id) : r.is_mine || r.my_bid ? setPicked(r) : setBidding(r));
+  const listing = (r: MarketRow, last: boolean) => {
+    const isOpen = wide && opened.includes(r.listing_id);
+    return (
+      <View key={r.listing_id}>
+        <ListingRow r={r} last={last || isOpen} open={wide ? isOpen : undefined} onPress={() => open(r)} />
+        {isOpen ? <ListingPanel r={r} last={last} onDone={done} onClose={() => toggle(r.listing_id)} /> : null}
+      </View>
+    );
+  };
 
   function actions(r: MarketRow): SheetAction[] {
     if (r.is_mine) {
@@ -74,11 +89,11 @@ export default function Mercado() {
       <ListSection title={t('market.daily')} items={free}
                    action={<Button small kind="dark" label={t('moves.history')} onPress={() => router.push('/moves')} />}
                    empty={<Empty text={loading ? t('common.loading') : t('market.empty')} />}
-                   render={(r, last) => <ListingRow key={r.listing_id} r={r} last={last} onPress={() => open(r)} />} />
+                   render={listing} />
 
       {sales.length ? (
         <ListSection title={t('market.sales')} items={sales}
-                     render={(r, last) => <ListingRow key={r.listing_id} r={r} last={last} onPress={() => open(r)} />} />
+                     render={listing} />
       ) : null}
       <ErrorText error={error} />
 
@@ -126,7 +141,10 @@ const TREND = themed(() => ({
 
 const bids = (n: number) => t(n === 1 ? 'market.bids.one' : 'market.bids.other', { n });
 
-function ListingRow({ r, last, onPress }: { r: MarketRow; last: boolean; onPress: () => void }) {
+function ListingRow({ r, last, open, onPress }: {
+  r: MarketRow; last: boolean; onPress: () => void;
+  open?: boolean;                 // solo si la fila se despliega (ordenador): flecha con el estado
+}) {
   const status = r.is_mine
     ? (r.game_offer_amount ? t('squad.gameOffers', { amount: moneyShort(r.game_offer_amount) }) : bids(r.bid_count))
     : r.my_bid ? t('market.yourBid', { amount: moneyShort(r.my_bid) }) : bids(r.bid_count);
@@ -150,6 +168,7 @@ function ListingRow({ r, last, onPress }: { r: MarketRow; last: boolean; onPress
       last={last}
       onPress={onPress}
       right={
+        <View style={styles.side}>
         <View style={{ alignItems: 'flex-end' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             {/* tendencia del valor en la última semana: sube, estable o baja */}
@@ -161,12 +180,15 @@ function ListingRow({ r, last, onPress }: { r: MarketRow; last: boolean; onPress
             {status}
           </Txt>
         </View>
+        {open === undefined ? null : <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.inkSoft} />}
+        </View>
       }
     />
   );
 }
 
 const styles = themed(() => StyleSheet.create({
+  side: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   pts: { backgroundColor: colors.road, borderRadius: 6, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 1 },
   ptsText: { fontFamily: fonts.bodyBold, fontSize: type.small - 1, color: colors.ink },
