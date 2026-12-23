@@ -35,7 +35,7 @@ export default function Clasificacion() {
   const table = (m: 'total' | 'week', title: string, action?: ReactNode) => {
     const rows = rowsFor(m);
     return (
-      <Section title={title} action={action}>
+      <Section title={title} action={action} style={wide ? { marginTop: space.l - 4 } : undefined}>
         {rows.length ? rows.map((r, i) => {
           const mine = r.member_id === me?.member_id;
           return (
@@ -63,7 +63,7 @@ export default function Clasificacion() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading}>
-      <AdSlot />
+      {wide ? null : <AdSlot />}
       {wide ? (
         // en la web de escritorio caben las dos clasificaciones: no hace falta el selector
         <Columns>

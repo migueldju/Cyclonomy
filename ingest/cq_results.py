@@ -21,6 +21,7 @@ from .cqranking import (LEVELS, _cells, get, match_races, match_riders, normaliz
 
 log = logging.getLogger("ingest.cq_results")
 
+TEAMS_AGE_H = 24 * 7                                       # las plantillas valen una semana
 _FINALS = {"general classification": "gc", "points classification": "points", "mountains classification": "kom"}
 
 
@@ -68,24 +69,33 @@ class Riders:
     en el juego: solo se enseña)."""
 
     def __init__(self, db, years: list[int]):
+        self.db, self.years = db, years
         self.by_cq: dict[int, str] = {}
-        for year in years:
-            for t in parse_team_list(get(f"cqRankingTeam.asp?year={year}")):
+        self.by_words: dict[frozenset, list[str]] = {}
+        self.unknown: set[str] = set()
+        self._loaded = False
+
+    def _load(self) -> None:
+        """Las plantillas se leen al buscar el primer corredor: si aún no hay resultados, no hacen falta."""
+        self._loaded = True
+        for year in self.years:
+            for t in parse_team_list(get(f"cqRankingTeam.asp?year={year}", TEAMS_AGE_H)):
                 if t["category"] not in LEVELS:
                     continue
-                for r in match_riders(db, parse_team(get(f"team.asp?year={year}&teamcode={t['code']}"))):
+                page = get(f"team.asp?year={year}&teamcode={t['code']}", TEAMS_AGE_H)
+                for r in match_riders(self.db, parse_team(page)):
                     if r["known"]:
                         self.by_cq.setdefault(r["cq_id"], r["slug"])
-        self.by_words: dict[frozenset, list[str]] = {}
-        for slug, name in db.fetchall("select pcs_slug, name from public.rider"):
+        for slug, name in self.db.fetchall("select pcs_slug, name from public.rider"):
             self.by_words.setdefault(frozenset(normalize(name).split()), []).append(slug)
-        self.unknown: set[str] = set()
 
     def display(self, cq_name: str) -> str:
         given, surname = split_name(cq_name)
         return f"{given} {surname}".strip()
 
     def slug(self, cq_id: int, cq_name: str) -> str:
+        if not self._loaded:
+            self._load()
         if cq_id in self.by_cq:
             return self.by_cq[cq_id]
         name = self.display(cq_name)
@@ -96,17 +106,18 @@ class Riders:
         return slugify(name)
 
 
-def pending_races(db, season: int) -> list[dict]:
-    """Carreras de la temporada con etapas ya corridas (las de hoy, pasada la llegada prevista) y sin puntuar."""
+def pending_races(db, season: int, stage_id: int | None = None) -> list[dict]:
+    """Carreras de la temporada con etapas ya corridas (las de hoy, pasada la llegada prevista) y sin puntuar.
+    Con stage_id, solo esa etapa, esté como esté."""
     rows = db.fetchall(
         "select r.id, r.pcs_slug, r.name, r.start_date, r.end_date, r.is_stage_race, r.auto_lineup_done, "
         "       (select count(*) from public.startlist_rider x where x.race_id = r.id), "
         "       (select count(*) from public.startlist x where x.race_id = r.id), "
         "       s.id, s.number, s.date, s.number = (select max(z.number) from public.stage z where z.race_id = r.id) "
         "from public.stage s join public.race r on r.id = s.race_id "
-        "where r.season = %s and s.status <> 'scored' "
-        "  and (s.date < (public.app_now() at time zone 'Europe/Madrid')::date or s.est_finish_at < public.app_now()) "
-        "order by s.date, r.id, s.number", (season,))
+        "where r.season = %s and case when %s::bigint is not null then s.id = %s::bigint else s.status <> 'scored' "
+        "  and (s.date < (public.app_now() at time zone 'Europe/Madrid')::date or s.est_finish_at < public.app_now()) end "
+        "order by s.date, r.id, s.number", (season, stage_id, stage_id))
     races: dict[int, dict] = {}
     for rid, slug, name, sd, ed, sr, done, n_full, n_sl, sid, num, date, last in rows:
         r = races.setdefault(rid, dict(id=rid, slug=slug, name=name, start_date=sd, end_date=ed, is_stage_race=sr,
@@ -115,60 +126,119 @@ def pending_races(db, season: int) -> list[dict]:
     return list(races.values())
 
 
-def load_results(db, season: int, write: bool = False) -> dict:
-    """Carga lo pendiente de la temporada. Sin `write` solo cuenta lo que haría (no escribe nada)."""
-    races = pending_races(db, season)
-    if not races:
-        return dict(races=0, stages=0, written=write)
+def cq_races(db, races: list[dict], season: int) -> dict[str, dict]:
+    """Las carreras en el calendario de CQranking, por el slug del juego."""
     months = sorted({(d.year, d.month) for r in races for d in (r["start_date"], r["end_date"])})
     cal = [c for y, m in months for c in parse_calendar(get(f"RaceCal.asp?year={y}&month={m}"), y)
            if c["start_date"] and c["uci_class"]]
-    for c in cal:
-        c["stages"] = []                                   # match_races solo mira nombre y fechas
     by_slug: dict[str, dict] = {}
     for c in match_races(db, cal, season):
         if c["known"]:
             by_slug.setdefault(c["slug"], c)
-    teams = {t["code"]: t["name"] for t in parse_team_list(get(f"cqRankingTeam.asp?year={season}"))}
-    riders = Riders(db, [season, season + 1])
+    return by_slug
+
+
+def race_links(race: dict, c: dict | None) -> dict | None:
+    """Enlaces a los resultados de la carrera (como parse_tour_races), o None si CQranking no la tiene."""
+    if not c or (race["is_stage_race"] and not c["tour_id"]):
+        return None
+    if race["is_stage_race"]:
+        return parse_tour_races(get(f"tour.asp?tourid={c['tour_id']}"))
+    return {"stages": {1: c["cq_id"]}, "finals": {}}
+
+
+def stage_results(race: dict, st: dict, links: dict, riders: Riders) -> dict[str, list[tuple[str, int]]] | None:
+    """Clasificaciones de una etapa, o None si aún no están. La última de una vuelta espera a la general final."""
+    raceid = links["stages"].get(st["number"])
+    rows = parse_result(get(f"race.asp?raceid={raceid}")) if raceid else []
+    ranked = [x for x in rows if x["pos"]]
+    if not ranked:
+        return None
+    finals = {}
+    if race["is_stage_race"] and st["last"]:
+        for kind, fid in links["finals"].items():
+            finals[kind] = [x for x in parse_result(get(f"race.asp?raceid={fid}")) if x["pos"]]
+        if not finals.get("gc"):
+            return None
+    res = {"stage": [(riders.slug(x["cq_id"], x["name"]), x["pos"]) for x in ranked]}
+    for kind, fin in finals.items():
+        if fin:
+            res[kind] = [(riders.slug(x["cq_id"], x["name"]), x["pos"]) for x in fin]
+    if race["is_stage_race"] and "gc" not in res:
+        # líder tras la etapa; en la primera, si no viene, el ganador
+        leader = next((x for x in rows if x["status"] == "leader"), None)
+        if leader or st["number"] == min(links["stages"]):
+            res["gc"] = [(riders.slug((leader or ranked[0])["cq_id"], (leader or ranked[0])["name"]), 1)]
+    return res
+
+
+def merge_results(stored: dict[str, list], fresh: dict[str, list]) -> dict[str, list]:
+    """Al releer, cada clasificación nueva sustituye a la guardada salvo que traiga menos puestos (p. ej. solo el líder
+    cuando a mano se cargó la general entera). Las que CQranking no tiene se conservan."""
+    out = {k: list(v) for k, v in stored.items()}
+    for kind, rows in fresh.items():
+        if len(rows) >= len(out.get(kind, [])):
+            out[kind] = rows
+    return out
+
+
+def recheck_stage(db, season: int, stage_id: int) -> str | None:
+    """Relee una etapa ya puntuada; si algo cambió, la guarda y recalcula los puntos. None si no se puede leer."""
+    races = pending_races(db, season, stage_id)
+    if not races:
+        return None
+    race, st = races[0], races[0]["stages"][0]
+    links = race_links(race, cq_races(db, races, season).get(race["slug"]))
+    fresh = stage_results(race, st, links, Riders(db, team_seasons(db, season))) if links else None
+    if not fresh:
+        return None
+    stored: dict[str, list] = {}
+    for kind, slug, pos in db.fetchall("select kind, rider_slug, position from public.result_full "
+                                       "where stage_id = %s and kind <> 'kom_leader'", (stage_id,)):
+        stored.setdefault(kind, []).append((slug, pos))
+    merged = merge_results(stored, fresh)
+    if {k: sorted(v) for k, v in merged.items()} == {k: sorted(v) for k, v in stored.items()}:
+        return "sin cambios"
+    store.set_results(db, stage_id, merged, race["is_stage_race"])
+    db.execute("select public.score_stage(%s)", (stage_id,))
+    return "resultados corregidos: puntos recalculados"
+
+
+def team_seasons(db, season: int) -> list[int]:
+    """La temporada y, si sus equipos ya están en el juego, la siguiente."""
+    return [season] + ([season + 1] if (db.scalar("select max(season) from public.team") or 0) > season else [])
+
+
+def load_results(db, season: int, write: bool = False, stage_id: int | None = None) -> dict:
+    """Carga lo pendiente de la temporada (o solo una etapa). Sin `write` solo cuenta lo que haría (no escribe nada)."""
+    races = pending_races(db, season, stage_id)
+    if not races:
+        return dict(races=0, stages=0, ready=0, missing_races=[], missing_stages=[], written=write)
+    by_slug = cq_races(db, races, season)
+    teams: dict[str, str] = {}
+    riders = Riders(db, team_seasons(db, season))
 
     plan = []                                              # (fecha, número, carrera, etapa, resultados)
     missing_races, missing_stages, startlists = [], [], 0
     for race in races:
-        c = by_slug.get(race["slug"])
-        if not c:
+        links = race_links(race, by_slug.get(race["slug"]))
+        if not links:
             missing_races.append(race["name"])
             continue
-        if race["is_stage_race"]:
-            if not c["tour_id"]:
-                missing_races.append(race["name"])
-                continue
-            links = parse_tour_races(get(f"tour.asp?tourid={c['tour_id']}"))
-        else:
-            links = {"stages": {1: c["cq_id"]}, "finals": {}}
+        ready = 0
         for st in race["stages"]:
-            raceid = links["stages"].get(st["number"])
-            rows = parse_result(get(f"race.asp?raceid={raceid}")) if raceid else []
-            ranked = [x for x in rows if x["pos"]]
-            if not ranked:
+            res = stage_results(race, st, links, riders)
+            if not res:
                 missing_stages.append(f"{race['name']} {st['number']}")
                 continue
-            res = {"stage": [(riders.slug(x["cq_id"], x["name"]), x["pos"]) for x in ranked]}
-            if race["is_stage_race"]:
-                if st["last"]:
-                    for kind, fid in links["finals"].items():
-                        fin = [x for x in parse_result(get(f"race.asp?raceid={fid}")) if x["pos"]]
-                        if fin:
-                            res[kind] = [(riders.slug(x["cq_id"], x["name"]), x["pos"]) for x in fin]
-                if "gc" not in res:
-                    # líder tras la etapa; en la primera, si no viene, el ganador
-                    leader = next((x for x in rows if x["status"] == "leader"), None)
-                    if leader or st["number"] == min(links["stages"]):
-                        res["gc"] = [(riders.slug((leader or ranked[0])["cq_id"], (leader or ranked[0])["name"]), 1)]
             plan.append((st["date"], st["number"], race, st, res))
+            ready += 1
+        if not ready:
+            continue
         # lista de salida: la de la primera etapa con resultado (todos los que salieron)
         first = min(links["stages"].items(), default=None)
         if first and not (race["has_full"] and race["lineup_done"]):
+            teams = teams or {t["code"]: t["name"] for t in parse_team_list(get(f"cqRankingTeam.asp?year={season}", TEAMS_AGE_H))}
             first_page = parse_result(get(f"race.asp?raceid={first[1]}"))
             race["startlist"] = [dict(slug=riders.slug(x["cq_id"], x["name"]), name=riders.display(x["name"]), nationality=None,
                                       bib=None, team=teams.get(x["team"] or "", x["team"] or ""))

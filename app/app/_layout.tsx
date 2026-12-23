@@ -22,7 +22,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { I18nProvider } from '@/i18n';
 import { MAX_WIDTH, useWide } from '@/lib/layout';
 import { resetTo } from '@/lib/nav';
-import { colors, themed } from '@/theme';
+import { colors, space, themed } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 // fondo de la vista raíz: es lo que se ve en la franja del sistema bajo la barra de pestañas (asfalto, como la barra)
@@ -82,7 +82,7 @@ function Shell({ splash }: { splash: boolean }) {
   return (
     <View style={[styles.page, wide && styles.pageWide]}>
       {menu ? <SideBar /> : null}
-      <View style={wide ? styles.main : styles.column}>
+      <View style={[wide ? styles.main : styles.column, menu && styles.mainMenu]}>
         <Gate splash={splash} />
         <ToastHost />
       </View>
@@ -151,6 +151,8 @@ const styles = themed(() => StyleSheet.create({
   pageWide: { flexDirection: 'row', alignItems: 'stretch' },
   column: { flex: 1, width: '100%', maxWidth: MAX_WIDTH, backgroundColor: colors.road, overflow: 'hidden' },
   main: { flex: 1, minWidth: 0, backgroundColor: colors.road, overflow: 'hidden' },
+  // con el margen de cada página (16), lo primero de todas empieza a la altura del logo del menú lateral
+  mainMenu: { paddingTop: space.s },
   loading: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 260, height: 44 },
 }));

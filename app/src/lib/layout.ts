@@ -13,9 +13,9 @@ export function useWide() {
 }
 
 /** Hueco libre a la derecha del contenido, para anuncios: caben los formatos de 300 px de ancho, con su margen */
-export const AD_SPACE = 340;
+export const AD_SPACE = 320;
 const AD_FROM = 1200;           // con la ventana más estrecha no se reserva: el contenido quedaría apretado
-const AD_CONTENT_MAX = 1100;
+const AD_CONTENT_MAX = 1240;
 
 /** Ancho del contenido cuando se deja libre el hueco de los anuncios; null si no se reserva (móvil o ventana estrecha) */
 export function useAdContentWidth() {

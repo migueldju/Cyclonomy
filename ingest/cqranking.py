@@ -5,7 +5,7 @@
   /men/asp/gen/RaceCal.asp?year={año}&month={m}    calendario del mes: fechas, clase UCI, país y nombre
   /men/asp/gen/tour.asp?tourid={id}                etapas de una vuelta: fecha, número, recorrido y km
 
-El juego identifica carreras y ciclistas con el slug de PCS (los resultados del día siguen viniendo de PCS), así que:
+El juego identifica carreras y ciclistas con el slug de PCS (los datos de temporadas anteriores vinieron de PCS), así que:
   · un ciclista que ya está en el juego se reconoce por su fecha de nacimiento y su apellido; uno nuevo recibe un slug
     sacado de su nombre
   · una carrera conserva el slug de la temporada anterior si se llama igual (o casi); una nueva, el de su nombre
@@ -13,6 +13,7 @@ El juego identifica carreras y ciclistas con el slug de PCS (los resultados del 
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import html as htmllib
 import logging
 import os
@@ -22,6 +23,7 @@ import unicodedata
 
 import requests
 
+from .pcs_client import CACHE
 from .sources import EXCLUDED_TEAMS
 
 log = logging.getLogger("ingest.cqranking")
@@ -34,10 +36,20 @@ _last = 0.0
 _pages: dict[str, str] = {}
 
 
-def get(path: str) -> str:
-    """HTML de una página (las de CQranking van en latin-1). Una petición cada MIN_DELAY segundos."""
+def forget_pages() -> None:
+    """Olvida lo leído en esta pasada (un proceso continuo tiene que ver los resultados nuevos)."""
+    _pages.clear()
+
+
+def get(path: str, max_age_h: float = 0) -> str:
+    """HTML de una página (las de CQranking van en windows-1252). Una petición cada MIN_DELAY segundos.
+    Con max_age_h vale la copia en disco de esas horas (las plantillas, que apenas cambian y son muchas páginas)."""
     global _last
     if path in _pages:
+        return _pages[path]
+    f = CACHE / ("cq-" + hashlib.md5(path.encode()).hexdigest() + ".html")
+    if max_age_h > 0 and f.exists() and time.time() - f.stat().st_mtime < max_age_h * 3600:
+        _pages[path] = f.read_text(encoding="utf-8")
         return _pages[path]
     for attempt in range(3):
         wait = MIN_DELAY - (time.time() - _last)
@@ -56,7 +68,10 @@ def get(path: str) -> str:
             time.sleep(10 * (attempt + 1))
             continue
         r.raise_for_status()
-        _pages[path] = r.content.decode("latin-1")
+        _pages[path] = r.content.decode("cp1252", errors="replace")
+        if max_age_h > 0:
+            CACHE.mkdir(parents=True, exist_ok=True)
+            f.write_text(_pages[path], encoding="utf-8")
         return _pages[path]
     r.raise_for_status()
     return ""
@@ -64,7 +79,8 @@ def get(path: str) -> str:
 
 # --------------------------------------------------------------------------- utilidades
 def normalize(s: str) -> str:
-    s = unicodedata.normalize("NFKD", htmllib.unescape(s)).encode("ascii", "ignore").decode().lower()
+    s = re.sub("[\u2019\x92]", "'", htmllib.unescape(s))          # «Tour de l’Ain» como «l'Ain»
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
@@ -158,20 +174,20 @@ def parse_team_header(page: str) -> tuple[str | None, str | None]:
     return (htmllib.unescape(title.group(1)).strip() if title else None), (cat.group(1) if cat else None)
 
 
-def next_season_list(year: int) -> list[dict]:
+def next_season_list(year: int, max_age_h: float = 0) -> list[dict]:
     """Equipos de una temporada que aún no ha empezado (su ranking está vacío): los del año anterior con su página
     del año nuevo. Si un equipo cambia de patrocinador cambia de código, y se encuentra el nuevo siguiendo a sus
     corredores (el equipo del año nuevo de la mayoría de los que se miran); si se reparten, el equipo desaparece."""
     out: dict[str, dict] = {}
-    for t in parse_team_list(get(f"cqRankingTeam.asp?year={year - 1}")):
+    for t in parse_team_list(get(f"cqRankingTeam.asp?year={year - 1}", max_age_h)):
         if t["category"] not in LEVELS:
             continue
         code = t["code"]
-        if not parse_team(get(f"team.asp?year={year}&teamcode={code}")):
-            prev = re.findall(r"rider\.asp\?riderid=(\d+)", get(f"team.asp?year={year - 1}&teamcode={code}"), re.I)
+        if not parse_team(get(f"team.asp?year={year}&teamcode={code}", max_age_h)):
+            prev = re.findall(r"rider\.asp\?riderid=(\d+)", get(f"team.asp?year={year - 1}&teamcode={code}", max_age_h), re.I)
             votes: dict[str, int] = {}
             for rid in prev[:10]:
-                hit = re.search(rf"year={year}&(?:amp;)?teamcode=([A-Z0-9]+)", get(f"rider.asp?riderid={rid}"))
+                hit = re.search(rf"year={year}&(?:amp;)?teamcode=([A-Z0-9]+)", get(f"rider.asp?riderid={rid}", max_age_h))
                 if hit:
                     votes[hit.group(1)] = votes.get(hit.group(1), 0) + 1
             ranked = sorted(votes.items(), key=lambda kv: -kv[1]) + [(None, 0), (None, 0)]
@@ -180,16 +196,16 @@ def next_season_list(year: int) -> list[dict]:
                 log.info("%s no sigue en %s", t["name"], year)
                 continue
             code = best[0]
-        name, cat = parse_team_header(get(f"team.asp?year={year}&teamcode={code}"))
+        name, cat = parse_team_header(get(f"team.asp?year={year}&teamcode={code}", max_age_h))
         if code not in out:
             out[code] = dict(code=code, name=name or t["name"], category=cat)
     return list(out.values())
 
 
-def fetch_teams(year: int) -> list[dict]:
+def fetch_teams(year: int, max_age_h: float = 0) -> list[dict]:
     """WorldTeams y ProTeams del año con sus corredores: [{code, name, level, riders: [...]}]."""
     teams = []
-    listed = parse_team_list(get(f"cqRankingTeam.asp?year={year}")) or next_season_list(year)
+    listed = parse_team_list(get(f"cqRankingTeam.asp?year={year}", max_age_h)) or next_season_list(year, max_age_h)
     for t in listed:
         level = LEVELS.get(t["category"] or "")
         if not level:
@@ -197,7 +213,7 @@ def fetch_teams(year: int) -> list[dict]:
         if slugify(t["name"]) in EXCLUDED_TEAMS:       # equipos fuera del juego
             log.info("Equipo excluido: %s", t["name"])
             continue
-        riders = parse_team(get(f"team.asp?year={year}&teamcode={t['code']}"))
+        riders = parse_team(get(f"team.asp?year={year}&teamcode={t['code']}", max_age_h))
         teams.append(dict(code=t["code"], name=t["name"], level=level, riders=riders))
         log.info("%s (%s): %s corredores", t["name"], level, len(riders))
     return teams
@@ -206,6 +222,9 @@ def fetch_teams(year: int) -> list[dict]:
 def match_riders(db, riders: list[dict]) -> list[dict]:
     """Añade a cada corredor el slug del juego: el del ciclista con su misma fecha de nacimiento y algún apellido en
     común; si no hay ninguno (ciclista nuevo), uno sacado de su nombre («mathieu-van-der-poel»). `known` dice cuál."""
+    # ciclistas del juego sin fecha de nacimiento: por el nombre, y la fecha de CQranking los completa
+    no_birth = {frozenset(normalize(name).split()): (slug, name) for slug, name in
+                db.fetchall("select pcs_slug, name from public.rider where birthdate is null")}
     by_birth: dict[dt.date, list[tuple[str, str]]] = {}
     for slug, name, birth in db.fetchall("select pcs_slug, name, birthdate from public.rider where birthdate is not null"):
         by_birth.setdefault(birth, []).append((slug, name))
@@ -217,6 +236,8 @@ def match_riders(db, riders: list[dict]) -> list[dict]:
         if len(hits) > 1:                         # gemelos (misma fecha y apellido): desempata el nombre de pila
             given = normalize(r["given"]).split()[:1]
             hits = [(s, n) for s, n in hits if set(given) & (set(normalize(n).split()) | set(s.split("-")))]
+        if not hits:
+            hits = [h for h in [no_birth.get(frozenset(normalize(f"{r['given']} {r['surname']}").split()))] if h]
         if len(hits) == 1:
             out.append(dict(r, slug=hits[0][0], name=hits[0][1], known=True))
         else:
@@ -230,6 +251,10 @@ def match_riders(db, riders: list[dict]) -> list[dict]:
 def _uci_class(cq: str) -> str | None:
     """Clase de CQranking → la nuestra (la de PCS). Los nacionales no entran."""
     c = cq.strip().upper()
+    if re.match(r"(WC|CC)U", c):                  # sub-23
+        return None
+    if re.fullmatch(r"GT\d*", c):                 # Tour (GT1), Giro y Vuelta (GT2)
+        return "2.UWT"
     if c.startswith("WC"):
         return "WC"
     if c.startswith("CC"):
@@ -251,7 +276,7 @@ def parse_calendar(page: str, year: int) -> list[dict]:
         cells = [c for c in _cells(row) if c]
         dates = [_date(c) for c in cells if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", c)]
         # la clase va tras las fechas: «2.UWT», «1.Pro», «NC3», «NCT5», «WC…», «CC…» (el número de fila no cuenta)
-        cls = next((c for c in cells if re.fullmatch(r"[12]\.[A-Za-z0-9]+|NCT?\d+|WC\w*|CC\w*", c)), "")
+        cls = next((c for c in cells if re.fullmatch(r"[12]\.[A-Za-z0-9]+|GT\d*|NCT?\d+|WC\w*|CC\w*", c)), "")
         flag = re.search(r'flags?/([A-Za-z]{3})', row)
         tour = re.search(r"tour\.asp\?tourid=(\d+)", row, re.I)
         out.append(dict(cq_id=int(race.group(1)), tour_id=int(tour.group(1)) if tour else None,
@@ -309,11 +334,12 @@ def _distinct(name: str) -> set[str]:
     return set(normalize(name).split()) - _GENERIC
 
 
-def match_races(db, races: list[dict], season: int) -> list[dict]:
+def match_races(db, races: list[dict], season: int, extra: list[tuple] = ()) -> list[dict]:
     """Añade a cada carrera el slug de PCS. Primero, la carrera de esta temporada ya cargada que empieza el mismo día
     (±1) y comparte alguna palabra distintiva del nombre; si no, la de la temporada anterior cuyo nombre más se le
-    parece en palabras distintivas («Vuelta a Murcia» no es la Vuelta a España); si no, un slug sacado de su nombre."""
-    same = db.fetchall("select pcs_slug, name, start_date from public.race where season = %s", (season,))
+    parece en palabras distintivas («Vuelta a Murcia» no es la Vuelta a España); si no, un slug sacado de su nombre.
+    `extra`: más carreras de esta temporada ya conocidas (slug, nombre, primer día)."""
+    same = db.fetchall("select pcs_slug, name, start_date from public.race where season = %s", (season,)) + list(extra)
     previous = db.fetchall("select pcs_slug, name from public.race where season = %s", (season - 1,))
     out = []
     for r in races:
@@ -351,6 +377,10 @@ def load_teams(db, season: int, write: bool = False) -> dict:
                    no_birthdate=sum(1 for r in riders if not r["birthdate"]))
     if not write:
         return dict(summary, written=False)
+    # la carga da de baja a quien no aparece: con una lectura a medias no se toca nada
+    active = db.scalar("select count(*) from public.rider where active") or 0
+    if len(riders) < 0.8 * active:
+        raise RuntimeError(f"CQranking solo trae {len(riders)} corredores y hay {active} en el juego: no se carga")
     team_ids = {t["slug"]: store.upsert_team(db, t["slug"], t["name"], t["level"], season) for t in teams}
     for r in riders:
         store.upsert_rider(db, r["slug"], r["name"], team_ids[r["team_slug"]], r["nationality"], r["birthdate"])

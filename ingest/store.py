@@ -18,7 +18,7 @@ def upsert_rider(db, slug: str, name: str, team_id: int | None, nationality: str
         "values (%s, %s, %s, %s, %s, coalesce(%s, 0), true) "
         "on conflict (pcs_slug) do update set name = excluded.name, "
         "  nationality = coalesce(excluded.nationality, public.rider.nationality), team_id = excluded.team_id, "
-        "  birthdate = coalesce(excluded.birthdate, public.rider.birthdate), "
+        "  birthdate = coalesce(public.rider.birthdate, excluded.birthdate), "
         "  pcs_points_base = coalesce(%s, public.rider.pcs_points_base), active = true, updated_at = now() "
         "returning id", (slug, name, nationality or None, team_id, birthdate, points, points))
 
@@ -53,14 +53,6 @@ def value_new_riders(db) -> int:
         "  select id, 'cyc', (public.app_now() at time zone 'Europe/Madrid')::date, market_value from nuevos"
         "  on conflict (rider_id, scheme, day) do update set value = excluded.value returning 1)"
         "select count(*) from hist")
-
-
-def riders_without_birthdate(db) -> list[str]:
-    return [r[0] for r in db.fetchall("select pcs_slug from public.rider where active and birthdate is null")]
-
-
-def set_birthdate(db, slug: str, birthdate: dt.date) -> None:
-    db.execute("update public.rider set birthdate = %s where pcs_slug = %s", (birthdate, slug))
 
 
 def upsert_race(db, race: dict, season: int) -> int | None:

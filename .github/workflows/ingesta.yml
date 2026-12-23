@@ -2,8 +2,7 @@
 # Necesita el secreto DATABASE_URL en el repositorio. Los horarios de GitHub van en UTC y pueden
 # retrasarse unos minutos; plan_day es idempotente, por eso se lanza a las 22:00 y 23:00 UTC
 # (00:00 de Madrid en verano y en invierno) y otra vez por la mañana por si GitHub se salta alguna.
-# AVISO: PCS suele bloquear IPs de servidores en la nube; si ves fallos 403, pide permiso a PCS
-# o usa la carga manual desde la app.
+# Los datos salen de CQranking.
 name: ingesta
 on:
   schedule:
@@ -48,7 +47,7 @@ jobs:
           case "$cmd" in
             plan)     python -m ingest plan && python -m ingest tick ;;
             # temporada por defecto: la del juego (la de los equipos cargados), no el año natural
-            teams)    python -m ingest teams ;;
-            calendar) python -m ingest calendar ;;
+            teams)    python -m ingest cq-teams --write ;;
+            calendar) python -m ingest cq-calendar --write ;;
             *)        python -m ingest tick ;;
           esac
