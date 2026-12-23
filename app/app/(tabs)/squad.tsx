@@ -30,8 +30,7 @@ export default function Plantilla() {
           <StatTile label={t('squad.balance')} value={moneyShort(me?.balance)} color={(me?.balance ?? 0) < 0 ? colors.red : colors.green} />
         </StatTiles>
         <InfoButton title={t('tabs.squad')} style={{ marginTop: space.m }}
-                    items={[{ dot: colors.orange, text: t('squad.legendIncoming') }, { dot: colors.red, text: t('squad.legendLeaving') },
-                            t('rules.r5'), t('rules.r10'), t('rules.r6')]} />
+                    items={[t('rules.r5'), t('rules.r10'), t('rules.r6')]} />
       </HeroCard>
       <AdSlot />
 

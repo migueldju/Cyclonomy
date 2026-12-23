@@ -41,6 +41,18 @@ class CalendarTests(unittest.TestCase):
                          (dt.date(2027, 1, 20), dt.date(2027, 1, 25), 7, "au"))
         self.assertEqual(races[1]["start_date"], races[1]["end_date"])
 
+    def test_grand_tours(self):
+        page = ("<tr><td>1</td><td>2/07/2027</td><td>25/07/2027</td><td>GT1</td>"
+                "<td><a href=race.asp?raceid=5>Tour de France</a></td><td><a href=tour.asp?tourid=9>Stages</a></td></tr>")
+        race = cq.parse_calendar(page, 2027)[0]
+        self.assertEqual((race["uci_class"], race["tour_id"], race["end_date"]), ("2.UWT", 9, dt.date(2027, 7, 25)))
+
+    def test_under_23_out(self):
+        self.assertEqual([cq._uci_class(c) for c in ("WCRR", "WCTT", "WCU", "WCUT", "CC1")], ["WC", "WC", None, None, "CC"])
+
+    def test_curly_apostrophe(self):
+        self.assertEqual(cq.slugify("Tour de l\u2019Ain"), "tour-de-l-ain")
+
     def test_tour_stages(self):
         stages = cq.parse_tour(fx("cq_tour.html"), 2027)
         self.assertEqual([(s["number"], s["is_itt"]) for s in stages], [(0, True), (1, False), (2, True)])

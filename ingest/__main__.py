@@ -7,7 +7,7 @@
     python -m ingest cq-calendar --season 2027 [--write]   # calendario desde CQranking (sin --write, solo cuenta)
     python -m ingest cq-results --season 2026 [--write]    # resultados pendientes desde CQranking (sin --write, solo cuenta)
     python -m ingest calendar --season 2026 --from 2026-10-05   # lo que queda de una temporada (pruebas)
-    python -m ingest history --season 2026    # resultados de la temporada pasada para las fichas
+    python -m ingest history --season 2026 [--all] [--write]   # historial de las fichas, desde CQranking
     python -m ingest photos                   # fotos de Wikimedia Commons (vía Wikidata)
     python -m ingest plan            # a las 00:00
     python -m ingest tick            # cada 5 minutos
@@ -21,7 +21,7 @@ import os
 import time
 from pathlib import Path
 
-from . import jobs
+from . import cqranking, jobs
 from .pcs_client import get_html
 
 
@@ -42,7 +42,6 @@ def main(argv=None):
     t = sub.add_parser("teams", help="equipos, ciclistas y puntos PCS")
     t.add_argument("--season", type=int, help="por defecto, la temporada del juego (la de los equipos cargados)")
     t.add_argument("--points-year", type=int)
-    t.add_argument("--birthdates", action="store_true", help="lee la fecha de nacimiento de cada ciclista nuevo")
     t.add_argument("--seed-values", action="store_true", help="recalcula los valores iniciales (solo al empezar)")
     c = sub.add_parser("calendar", help="carreras y etapas de la temporada")
     c.add_argument("--season", type=int, help="por defecto, la temporada del juego (la de los equipos cargados)")
@@ -51,12 +50,12 @@ def main(argv=None):
     for name, desc in (("cq-teams", "equipos y ciclistas desde CQranking"), ("cq-calendar", "calendario desde CQranking"),
                        ("cq-results", "resultados pendientes desde CQranking")):
         q = sub.add_parser(name, help=desc)
-        q.add_argument("--season", type=int, required=True)
+        q.add_argument("--season", type=int, help="por defecto, la temporada del juego")
         q.add_argument("--write", action="store_true", help="escribe en la base de datos (sin esto, solo cuenta)")
     h = sub.add_parser("history", help="resultados de una temporada pasada (para la ficha del ciclista)")
     h.add_argument("--season", type=int, required=True)
-    ti = sub.add_parser("titles", help="campeones nacionales, continentales y del mundo (para su maillot)")
-    ti.add_argument("--season", type=int, action="append", help="temporadas (por defecto, la del juego y la anterior)")
+    h.add_argument("--all", action="store_true", help="repasa a todos (por defecto, solo a quien no tiene historial)")
+    h.add_argument("--write", action="store_true", help="escribe en la base de datos (sin esto, solo cuenta)")
     sub.add_parser("photos", help="fotos de los ciclistas desde Wikimedia Commons, con autor y licencia")
     sub.add_parser("seed-values", help="valores de mercado iniciales a partir de los puntos PCS")
     sub.add_parser("plan", help="planifica hoy y mañana")
@@ -83,26 +82,19 @@ def main(argv=None):
     from .db import Database
     db = Database()
     if args.cmd == "teams":
-        print(jobs.load_teams(db, args.season or game_season(db), args.points_year, args.birthdates, args.seed_values))
+        print(jobs.load_teams(db, args.season or game_season(db), args.points_year, args.seed_values))
     elif args.cmd == "calendar":
         season = args.season or game_season(db)
         print(jobs.load_calendar(db, season, args.from_date))
-        from .titles import load_titles
-        print(load_titles(db, [season - 1, season]), "campeones")      # los títulos vigentes salen de ahí
     elif args.cmd == "cq-results":
         from .cq_results import load_results
-        print(load_results(db, args.season, args.write))
+        print(load_results(db, args.season or game_season(db), args.write))
     elif args.cmd in ("cq-teams", "cq-calendar"):
-        from . import cqranking
         load = cqranking.load_teams if args.cmd == "cq-teams" else cqranking.load_calendar
-        print(load(db, args.season, args.write))
-    elif args.cmd == "titles":
-        from .titles import load_titles
-        season = game_season(db)
-        print(load_titles(db, args.season or [season - 1, season]), "campeones")
+        print(load(db, args.season or game_season(db), args.write))
     elif args.cmd == "history":
         from .history import load_history
-        print(load_history(db, args.season))
+        print(load_history(db, args.season, args.write, args.all))
     elif args.cmd == "photos":
         from .photos import load_photos
         print(load_photos(db))
@@ -151,10 +143,10 @@ def run_forever(db, season: int | None = None):
                 jobs.plan_day(db, now)
                 done.add(("plan", today))
             if now.isoweekday() == 1 and now.hour >= 3 and ("teams", today) not in done:
-                jobs.load_teams(db, season)
+                cqranking.load_teams(db, season, write=True)
                 done.add(("teams", today))
             if now.isoweekday() == 1 and (now.hour, now.minute) >= (3, 30) and ("calendar", today) not in done:
-                jobs.load_calendar(db, season)
+                cqranking.load_calendar(db, season, write=True)
                 done.add(("calendar", today))
             jobs.tick(db, now)
         except Exception as exc:

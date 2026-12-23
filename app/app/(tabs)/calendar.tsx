@@ -400,7 +400,7 @@ function RaceDetailView({ r, leagueId }: { r: CalendarRow; leagueId: string }) {
                   </View>
                 ) : (
                   <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>
-                    {s.status === 'scored' ? '—' : t('calendar.pending')}
+                    {s.status === 'scored' || s.status === 'finished' ? '—' : t('calendar.pending')}
                   </Txt>
                 )}
                 <Txt variant="number" style={styles.numCol}>{s.status === 'scored' ? points(s.my_points) : '—'}</Txt>

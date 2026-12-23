@@ -143,9 +143,7 @@ def fetch_teams(year: int, list_url: str | None = None) -> list[dict]:
     return teams
 
 
-def fetch_birthdate(rider_slug: str) -> dt.date | None:
-    html = get_html(f"rider/{rider_slug}", max_age_h=24 * 30)
-    return parsers.parse_birthdate(html) if html else None
+
 
 
 # ------------------------------------------------------------------------- carrera

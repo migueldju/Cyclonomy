@@ -260,7 +260,7 @@ function StageItem({ leagueId, item, isOpen, onToggle, last, open, profile, isAd
               : part === 'stage' ? stage.my_points - stage.my_final_points : stage.my_points)}
           </Txt>
         ) : null}
-        {scored ? null : <Txt variant="small" style={expanded && { color: colors.onDark }}>{t('calendar.pending')}</Txt>}
+        {scored ? null : <Txt variant="small" style={expanded && { color: colors.onDark }}>{t(stage.status === 'finished' ? 'home.scoring' : 'calendar.pending')}</Txt>}
         {canOpen ? <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? colors.jersey : colors.inkSoft} /> : null}
       </Pressable>
       {expanded ? (

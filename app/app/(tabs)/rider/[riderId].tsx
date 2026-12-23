@@ -17,6 +17,7 @@ import { ValueChart } from '@/components/ValueChart';
 import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
+import { useWide } from '@/lib/layout';
 import { api } from '@/lib/api';
 import { dateRange, money, moneyShort, ordinal, points, todayISO } from '@/lib/format';
 import { actionsFor } from '@/lib/rosterActions';
@@ -61,6 +62,7 @@ export default function Ciclista() {
   const d = detail.data;
   const rosterRow = mine ? roster.data?.find((r) => r.rider_id === Number(riderId)) : undefined;
 
+  const wide = useWide();
   const groups = useMemo(() => {
     const all = groupByRace(d?.results ?? []);
     if (filter === 'recent') return all.sort((a, b) => b.start.localeCompare(a.start));
@@ -120,7 +122,8 @@ export default function Ciclista() {
       </Col>
       <Col>
 
-      <Section title={t('admin.results')}
+      {/* en el ordenador, a la altura de la tarjeta de la izquierda */}
+      <Section title={t('admin.results')} style={wide ? { marginTop: space.l } : undefined}
                action={
                  <Pills value={filter} onChange={pickFilter}
                         options={[{ value: 'recent', label: t('rider.recent') }, { value: 'top', label: t('rider.highlights') }]} />

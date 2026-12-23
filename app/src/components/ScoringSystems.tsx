@@ -15,8 +15,8 @@ import { Txt } from './Txt';
 export const schemeOf = (system: ScoringSystem, wtSplit: boolean): ScoringScheme =>
   system === 'uci' ? 'uci' : wtSplit ? 'cyc' : 'cyc_wt';
 
-export const schemeLabel = (system: ScoringSystem, wtSplit: boolean) =>
-  system === 'uci' ? t('scoring.uci') : `${t('scoring.cyclonomy')} · ${wtSplit ? t('scoring.splitShort') : t('scoring.joinedShort')}`;
+export const schemeLabel = (system: ScoringSystem) =>
+  system === 'uci' ? t('scoring.uci') : t('scoring.cyclonomy');
 
 // grupos del baremo UCI: los que coinciden con una categoría del juego llevan su nombre
 const UCI_AS_CATEGORY: Record<string, string> = {
@@ -168,7 +168,7 @@ export function PointsTable({ kinds, corner = '#' }: { kinds: [string, number[]]
   );
 }
 
-/** Elección del sistema de puntuación al crear la liga: Cyclonomy (con o sin el WT dividido) o UCI */
+/** Elección del sistema de puntuación al crear la liga: Cyclonomy o UCI */
 export function ScoringSystemPicker({ system, wtSplit, onChange }: {
   system: ScoringSystem; wtSplit: boolean; onChange: (system: ScoringSystem, wtSplit: boolean) => void;
 }) {

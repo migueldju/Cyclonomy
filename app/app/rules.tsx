@@ -57,7 +57,7 @@ export default function Normativa() {
       ) : lg ? (
         <Section title={t('rules.params')}
                  action={me?.is_admin ? <Button small kind="secondary" label={t('rules.editShort')} onPress={() => setEditing(true)} /> : undefined}>
-          <Param label={t('scoring.title')} value={schemeLabel(lg.scoring_system, lg.wt_split)} />
+          <Param label={t('scoring.title')} value={schemeLabel(lg.scoring_system)} />
           <Param label={t('settings.maxRiders')} value={String(lg.max_riders)} />
           <Param label={t('tabs.calendar')} value={depthOptions().find((o) => o.value === lg.calendar_depth)?.label ?? ''}
                  hint={depthHint(lg.calendar_depth)} />
