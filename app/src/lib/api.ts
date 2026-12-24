@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type { Profile } from './gpx';
-import type { CalendarRow, PendingLoad, Category, EntryData, League, LeagueMove, LeagueSettings, MarketRow, Me, MyLeague, OfferRow, RaceDetail, RaceEntries, RankingRow, RiderDetail, RosterRow, ScoringGroup, ScoringScheme, StageScores, StandingRow, TodayRow } from './types';
+import type { CalendarRow, PendingLoad, Category, EntryData, League, LeagueMember, LeagueMove, LeagueSettings, MarketRow, Me, MyLeague, OfferRow, RaceDetail, RaceEntries, RankingRow, RiderDetail, RosterRow, ScoringGroup, ScoringScheme, StageScores, StandingRow, TodayRow } from './types';
 
 // Todas las escrituras pasan por funciones de Postgres que validan las reglas del juego.
 // Si una regla no se cumple, la función lanza un error con un mensaje para el jugador.
@@ -30,6 +30,16 @@ export const api = {
   updateLeague: (leagueId: string, settings: LeagueSettings) =>
     rpc<void>('update_league_settings', { p_league: leagueId, p_settings: settings }),
   regenerateCode: (leagueId: string) => rpc<string>('regenerate_invite_code', { p_league: leagueId }),
+  // gestión de la liga (sus administradores)
+  adminMembers: (leagueId: string) => rpc<LeagueMember[]>('admin_members', { p_league: leagueId }),
+  adminSetAdmin: (leagueId: string, memberId: string, admin: boolean) =>
+    rpc<void>('admin_set_admin', { p_league: leagueId, p_member: memberId, p_admin: admin }),
+  adminGiveMoney: (leagueId: string, memberIds: string[], amount: number) =>
+    rpc<number>('admin_give_money', { p_league: leagueId, p_members: memberIds, p_amount: amount }),
+  adminUndoMove: (leagueId: string, moveId: number) => rpc<void>('admin_undo_move', { p_league: leagueId, p_move: moveId }),
+  adminKickMember: (leagueId: string, memberId: string) =>
+    rpc<void>('admin_kick_member', { p_league: leagueId, p_member: memberId }),
+  adminDeleteLeague: (leagueId: string) => rpc<void>('admin_delete_league', { p_league: leagueId }),
   renameTeam: (leagueId: string, name: string) => rpc<void>('rename_team', { p_league: leagueId, p_team_name: name }),
   updateProfile: (displayName: string | null, avatarUrl: string | null) =>
     rpc<void>('update_profile', { p_display_name: displayName, p_avatar_url: avatarUrl }),

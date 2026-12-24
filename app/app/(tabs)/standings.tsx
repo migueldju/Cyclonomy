@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Col, Columns } from '@/components/Columns';
 import { Pills } from '@/components/Hero';
 import { AdSlot, InfoButton } from '@/components/Info';
@@ -9,13 +9,14 @@ import { Flag } from '@/components/Flag';
 import { Screen } from '@/components/Screen';
 import { Empty, ErrorText, Row, Section } from '@/components/Section';
 import { Txt } from '@/components/Txt';
+import { UserAvatar } from '@/components/UserAvatar';
 import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { moneyShort, points } from '@/lib/format';
 import { useWide } from '@/lib/layout';
-import { colors, space, themed } from '@/theme';
+import { space, themed } from '@/theme';
 
 export default function Clasificacion() {
   const { leagueId, me } = useLeague();
@@ -42,7 +43,7 @@ export default function Clasificacion() {
             <Row key={r.member_id} last={i === rows.length - 1} highlight={mine}
                  onPress={() => (mine ? router.navigate('/squad') : router.push(`/player/${r.member_id}`))}>
               <PositionJersey position={r.rank} />
-              {r.avatar_url ? <Image source={{ uri: r.avatar_url }} style={styles.avatar} /> : <View style={[styles.avatar, styles.noAvatar]} />}
+              <UserAvatar url={r.avatar_url} name={r.team_name} size={36} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
                   <Txt variant="lead" numberOfLines={1}
@@ -81,6 +82,4 @@ export default function Clasificacion() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  avatar: { width: 36, height: 36, borderRadius: 18 },
-  noAvatar: { backgroundColor: colors.line },
 }));

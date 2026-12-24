@@ -1,12 +1,13 @@
 import { ReactNode, useState } from 'react';
 import { View } from 'react-native';
 import { t } from '../i18n';
-import { gameNow } from '../lib/format';
+import { gameNow, money } from '../lib/format';
 import type { LeagueSettings } from '../lib/types';
 import { colors, space } from '../theme';
 import { Button } from './Button';
 import { InfoButton } from './Info';
 import { Input, Segmented, Stepper, Toggle } from './Inputs';
+import { PrizeEditor } from './PrizeEditor';
 import { ScoringSystemPicker } from './ScoringSystems';
 import { ErrorText } from './Section';
 import { Txt } from './Txt';
@@ -21,12 +22,17 @@ export const depthOptions = () => [
 export const depthHint = (n: number) =>
   ({ 1: t('settings.depth1Hint'), 2: t('settings.depth2Hint'), 3: t('settings.depth3Hint'), 4: t('settings.depth4Hint') } as Record<number, string>)[n];
 
+/** Lo que cobra a la semana cada equipo por punto de desventaja con el líder (fijo; ver 0061_weekly_money.sql) */
+export const CATCH_UP_PER_POINT = 100;
+
 export const DEFAULT_SETTINGS: Required<Pick<LeagueSettings,
   'max_riders' | 'calendar_depth' | 'market_size' | 'market_hour' | 'clauses_enabled' | 'scoring_system' |
-  'wt_split'>> = {
+  'wt_split' | 'payout_by_position' | 'catch_up_enabled'>> = {
   max_riders: 22, calendar_depth: 4, market_size: 18, market_hour: 8, clauses_enabled: true,
   // por defecto, el sistema de Cyclonomy con el WorldTour dividido
   scoring_system: 'cyclonomy', wt_split: true,
+  // repartos semanales opcionales, además del dinero por puntos
+  payout_by_position: [], catch_up_enabled: false,
 };
 
 /** La hora actual en Madrid (la del mercado), redondeada a la hora más cercana: la hora del mercado por defecto */
@@ -89,6 +95,11 @@ export function LeagueSettingsForm({ initial, initialName, submitLabel, onSubmit
       <Toggle label={t('settings.clauses')} value={s.clauses_enabled} onChange={(v) => set('clauses_enabled', v)}
               icon="flash-outline"
               extra={<InfoButton compact title={t('settings.clauses')} items={[t('settings.clausesHint'), t('rules.r5'), t('rules.r6'), t('rules.r7')]}
+                                 style={{ backgroundColor: colors.paper }} />} />
+      <PrizeEditor value={s.payout_by_position} onChange={(v) => set('payout_by_position', v)} />
+      <Toggle label={t('settings.catchUp')} value={s.catch_up_enabled} onChange={(v) => set('catch_up_enabled', v)}
+              icon="trending-up-outline"
+              extra={<InfoButton compact title={t('settings.catchUp')} items={[t('settings.catchUpHint', { amount: money(CATCH_UP_PER_POINT) })]}
                                  style={{ backgroundColor: colors.paper }} />} />
       <ErrorText error={error} />
       <Button label={submitLabel} onPress={submit} busy={busy} />

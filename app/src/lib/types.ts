@@ -18,6 +18,7 @@ export interface Me {
   league_name: string;
   invite_code: string;
   is_admin: boolean;
+  is_owner: boolean;               // creó la liga: además puede borrarla y quitar administradores
   team_name: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -48,7 +49,8 @@ export interface League {
   clauses_enabled: boolean;
   payout_mode: PayoutMode;
   payout_per_point: number;
-  payout_by_position: number[];
+  payout_by_position: number[];    // premios de la semana por puesto: [1.º, 2.º, …]; vacío = sin premios
+  catch_up_enabled: boolean;       // 100 € semanales por punto de desventaja con el líder
   next_market_at: string;
   scoring_system: ScoringSystem;   // se elige al crear la liga
   wt_split: boolean;               // Cyclonomy: WorldTour en WT A y WT B
@@ -115,6 +117,19 @@ export interface LeagueMove {
   buyer_team: string | null;
   seller_id: string | null;
   seller_team: string | null;
+  voided: boolean;                 // anulado por un administrador
+  can_undo: boolean;               // es el último traspaso de ese ciclista
+}
+
+/** Jugador de la liga, para la pantalla de gestión */
+export interface LeagueMember {
+  member_id: string;
+  team_name: string;
+  display_name: string | null;
+  country: string | null;
+  is_owner: boolean;               // creó la liga
+  is_admin: boolean;               // el creador también
+  is_me: boolean;
 }
 
 export interface MarketRow {

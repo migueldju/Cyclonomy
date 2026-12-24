@@ -39,9 +39,15 @@ const ES: ManualSection[] = [
         '· Hasta .1: lo anterior más las carreras .1.'] },
       { q: 'Plantilla, mercado y clausulazos', a: [
         'El administrador decide el máximo de ciclistas por equipo (de 16 a 40), cuántos salen al mercado cada día (de 1 a 30), a qué hora y si hay clausulazos.',
-        'Puede cambiarlo cuando quiera desde la normativa.'] },
+        'Puede cambiarlo cuando quiera desde la normativa, en «Gestión de la liga».'] },
+      { q: 'Gestionar la liga', a: [
+        'Los administradores pueden anular traspasos, dar dinero, nombrar a otros administradores y expulsar jugadores.',
+        'Al anular un traspaso, el ciclista vuelve a su equipo anterior o queda libre y se devuelve el dinero. Los puntos ya conseguidos no cambian.',
+        'Solo el creador puede borrar la liga, quitar administradores o expulsar a uno.'] },
       { q: 'Reparto de dinero', a: [
-        'Cada lunes cobras 200 € por cada punto de la semana anterior.'] },
+        'Cada lunes cobras 1.000 € por cada punto de la semana anterior.',
+        'El administrador puede añadir premios de la semana: un importe para el 1.º, el 2.º, etc. de la clasificación semanal. Un equipo sin puntos esa semana no cobra premio, y los empatados cobran lo mismo.',
+        'También puede activar la compensación por desventaja: cada lunes, todos los equipos menos el primero cobran 100 € por cada punto que les saca el líder de la general.'] },
       { q: 'Invitar a otros', a: [
         'Comparte el código o el enlace de la liga. El administrador puede generar un código nuevo para anular el anterior.'] },
     ],
@@ -72,6 +78,8 @@ const ES: ManualSection[] = [
       { q: 'Compañeros del ganador', a: [
         'Solo con el sistema Cyclonomy: los compañeros del ganador de una etapa, una clásica o la general final se llevan el 10 % de sus puntos.',
         'En Tour, Giro y Vuelta, los del podio final se llevan el 10 %, el 7 % y el 5 %.'] },
+      { q: 'Contrarreloj por equipos', a: [
+        'Cada corredor se lleva la quinta parte de los puntos del puesto de su equipo. El líder del día cuenta aparte.'] },
       { q: 'Cuándo se suman', a: [
         'Al cargarse los resultados oficiales, un rato después de la llegada. En cada etapa ves lo que ha sumado cada equipo.'] },
       { q: 'Clasificación de la liga', a: [
@@ -175,9 +183,15 @@ const EN: ManualSection[] = [
         '· Up to .1: the above plus .1 races.'] },
       { q: 'Squad, market and release clauses', a: [
         'The admin sets the maximum riders per team (16 to 40), how many come up on the market each day (1 to 30), at what time, and whether release clauses can be paid.',
-        'These can be changed at any time from the league rules.'] },
+        'These can be changed at any time from the league rules, under “Manage league”.'] },
+      { q: 'Managing the league', a: [
+        'Admins can undo transfers, give money, appoint other admins and remove players.',
+        'When a transfer is undone, the rider goes back to their previous team or becomes free, and the money is returned. Points already earned do not change.',
+        'Only the creator can delete the league, or remove admins from their role or from the league.'] },
       { q: 'Prize money', a: [
-        'Every Monday you get €200 for each point scored the previous week.'] },
+        'Every Monday you get €1,000 for each point scored the previous week.',
+        'The admin can add weekly prizes: an amount for 1st, 2nd and so on in the weekly standings. A team with no points that week gets no prize, and tied teams get the same.',
+        'The admin can also turn on catch-up money: every Monday, every team except the first gets €100 for each point it trails the overall leader by.'] },
       { q: 'Inviting others', a: [
         'Share the league code or link. The admin can generate a new code to cancel the old one.'] },
     ],
@@ -208,6 +222,8 @@ const EN: ManualSection[] = [
       { q: 'The winner’s teammates', a: [
         'Cyclonomy system only: teammates of the winner of a stage, a one-day race or the final GC get 10% of the winner’s points.',
         'In the Tour, Giro and Vuelta, those of the final podium get 10%, 7% and 5%.'] },
+      { q: 'Team time trials', a: [
+        'Each rider gets a fifth of the points for his team’s position. The day’s leader is counted separately.'] },
       { q: 'When points are added', a: [
         'When the official results are loaded, some time after the finish. Each stage shows what every team scored.'] },
       { q: 'League standings', a: [

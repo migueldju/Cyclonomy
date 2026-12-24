@@ -125,7 +125,7 @@ def country(code: str | None) -> str | None:
 
 # --------------------------------------------------------------------------- equipos y ciclistas
 def parse_team_list(page: str) -> list[dict]:
-    """Equipos del ranking por equipos del año: [{code, name, category}]."""
+    """Equipos del ranking por equipos del año: [{code, name, category, country}]."""
     out = []
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S):
         code = re.search(r"teamcode=([A-Z0-9]+)", row)
@@ -136,7 +136,9 @@ def parse_team_list(page: str) -> list[dict]:
         cat = next((c for c in cells if re.fullmatch(r"[A-Z]{2,4}", c)), None)
         name = next((c for c in cells if not re.fullmatch(r"[\d.]+", c) and c != cat), None)
         if name:
-            out.append(dict(code=code.group(1), name=name, category=cat))
+            flag = re.search(r"flags?/([A-Za-z]{3})", row)
+            out.append(dict(code=code.group(1), name=name, category=cat,
+                            country=country(flag.group(1)) if flag else None))
     return out
 
 
@@ -172,6 +174,12 @@ def parse_team_header(page: str) -> tuple[str | None, str | None]:
     text = re.sub(r"<[^>]+>", " ", page)
     cat = re.search(r"\b(WTT|PROT|CONT|CRS)\b", text)
     return (htmllib.unescape(title.group(1)).strip() if title else None), (cat.group(1) if cat else None)
+
+
+def parse_team_country(page: str) -> str | None:
+    """País del equipo: la bandera de la cabecera de su página, antes del primer corredor."""
+    flag = re.search(r"flags?/([A-Za-z]{3})", re.split(r"riderid=\d", page, maxsplit=1, flags=re.I)[0].rpartition("<tr")[0])
+    return country(flag.group(1)) if flag else None
 
 
 def next_season_list(year: int, max_age_h: float = 0) -> list[dict]:
@@ -213,8 +221,10 @@ def fetch_teams(year: int, max_age_h: float = 0) -> list[dict]:
         if slugify(t["name"]) in EXCLUDED_TEAMS:       # equipos fuera del juego
             log.info("Equipo excluido: %s", t["name"])
             continue
-        riders = parse_team(get(f"team.asp?year={year}&teamcode={t['code']}", max_age_h))
-        teams.append(dict(code=t["code"], name=t["name"], level=level, riders=riders))
+        page = get(f"team.asp?year={year}&teamcode={t['code']}", max_age_h)
+        riders = parse_team(page)
+        teams.append(dict(code=t["code"], name=t["name"], level=level, riders=riders,
+                          country=t.get("country") or parse_team_country(page)))
         log.info("%s (%s): %s corredores", t["name"], level, len(riders))
     return teams
 
@@ -382,6 +392,7 @@ def load_teams(db, season: int, write: bool = False) -> dict:
     if len(riders) < 0.8 * active:
         raise RuntimeError(f"CQranking solo trae {len(riders)} corredores y hay {active} en el juego: no se carga")
     team_ids = {t["slug"]: store.upsert_team(db, t["slug"], t["name"], t["level"], season) for t in teams}
+    store.set_team_countries(db, teams)
     for r in riders:
         store.upsert_rider(db, r["slug"], r["name"], team_ids[r["team_slug"]], r["nationality"], r["birthdate"])
     summary["inactive"] = store.deactivate_missing(db, [r["slug"] for r in riders])

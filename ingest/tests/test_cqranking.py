@@ -21,6 +21,13 @@ class TeamTests(unittest.TestCase):
         self.assertEqual([(t["code"], t["category"]) for t in teams], [("UEX", "WTT"), ("TBV", "PROT"), ("XYZ", "CONT")])
         self.assertEqual([cq.LEVELS.get(t["category"]) for t in teams], ["WT", "PRT", None])
 
+    def test_team_country(self):
+        row = '<tr><td>1.</td><td><img src="/common/flags/Ned.gif"></td><td><a href=team.asp?year=2026&teamcode=TVL>Team Visma</a></td><td>WTT</td></tr>'
+        self.assertEqual(cq.parse_team_list(row)[0]["country"], "nl")
+        rider = '<tr><td><img src="/common/flags/POR.gif"></td><td><a href=rider.asp?riderid=1>X</a></td></tr>'
+        self.assertEqual(cq.parse_team_country('<img src="/common/flags/Uae.gif">' + rider), "ae")
+        self.assertIsNone(cq.parse_team_country("<table>" + rider))      # sin bandera propia no vale la del corredor
+
     def test_team_riders(self):
         riders = cq.parse_team(fx("cq_team.html"))
         self.assertEqual(riders[0]["given"], "Joao Pedro Gonçalves")

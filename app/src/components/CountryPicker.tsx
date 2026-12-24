@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { t } from '../i18n';
-import { COUNTRIES, countryName } from '../lib/countries';
+import { getLang, t } from '../i18n';
+import { countryList, countryName } from '../lib/countries';
 import { colors, fonts, space, themed, type } from '../theme';
 import { Flag } from './Flag';
 import { Sheet } from './Modal';
@@ -19,10 +19,11 @@ export function CountryPicker({ value, onChange, label, hint = true }: {
   label = label ?? t('country.label');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const lang = getLang();
   const list = useMemo(() => {
     const q = plain(query.trim());
-    return q ? COUNTRIES.filter(([, name]) => plain(name).includes(q)) : COUNTRIES;
-  }, [query]);
+    return q ? countryList().filter(([, name]) => plain(name).includes(q)) : countryList();
+  }, [query, lang]);
 
   return (
     <View style={{ marginBottom: space.l }}>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HeroCard, StatTile, StatTiles } from '@/components/Hero';
 import { InfoButton } from '@/components/Info';
 import { Flag } from '@/components/Flag';
@@ -10,13 +10,14 @@ import { Screen } from '@/components/Screen';
 import { Empty, ErrorText, ListSection } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { ValueChart } from '@/components/ValueChart';
+import { UserAvatar } from '@/components/UserAvatar';
 import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { money, moneyShort, ordinal, points } from '@/lib/format';
 import type { RosterRow } from '@/lib/types';
-import { cardShadow, colors, fonts, space, themed, type } from '@/theme';
+import { cardShadow, colors, space, themed } from '@/theme';
 
 /** Plantilla de otro jugador: desde aquí se hacen ofertas y se pagan cláusulas */
 export default function Jugador() {
@@ -45,14 +46,8 @@ export default function Jugador() {
             {player ? `${ordinal(player.pos)} · ${points(player.points_total)} · ${t('standings.squadValue', { amount: moneyShort(player.team_value) })}` : ''}
           </Txt>
         </View>
-        {/* escudo del equipo: la imagen del perfil del jugador; si no tiene, su inicial */}
-        {player ? (player.avatar_url ? (
-          <Image source={{ uri: player.avatar_url }} style={styles.crest} accessibilityLabel={t('player.crest', { team: player.team_name })} />
-        ) : (
-          <View style={[styles.crest, styles.crestEmpty]}>
-            <Txt style={styles.crestInitial}>{player.team_name.trim().slice(0, 1).toUpperCase()}</Txt>
-          </View>
-        )) : null}
+        {/* la foto de perfil del jugador; si no tiene, un ciclista genérico */}
+        {player ? <UserAvatar url={player.avatar_url} name={player.team_name} size={64} label={t('player.crest', { team: player.team_name })} /> : null}
       </HeroCard>
       <ListSection style={{ marginTop: space.l }} items={rows}
                    empty={<Empty text={roster.loading ? t('common.loading') : t('player.noRiders')} />}
@@ -61,6 +56,8 @@ export default function Jugador() {
                     photo={r.photo_url} nationality={r.nationality}
                     tags={riderTags({ status: r.status, locked_next: r.locked_next })}
                     value={r.market_value}
+                    pointsBox={points(r.season_points)}
+                    trend={r.trend ?? 0}
                     detail={t('squad.clause', { amount: moneyShort(r.clause) })} onPress={() => setPicked(r)} last={last} />
         )} />
       <ErrorText error={roster.error} />
@@ -125,7 +122,4 @@ function ValueHistory({ leagueId, riderId }: { leagueId: string; riderId: number
 
 const styles = themed(() => StyleSheet.create({
   chart: { minHeight: 150, backgroundColor: colors.paper, borderRadius: 20, overflow: 'hidden', ...cardShadow },
-  crest: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.line },
-  crestEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.asphaltSoft },
-  crestInitial: { fontFamily: fonts.display, fontSize: type.display, color: colors.onDark },
 }));

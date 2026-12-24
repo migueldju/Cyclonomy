@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { t } from '../i18n';
 import { dateTime, money } from '../lib/format';
@@ -26,21 +27,24 @@ function shortName(name: string): string {
   return i > 0 ? name.slice(i + 1) : name;
 }
 
-export function MoveRow({ m, last, myId }: { m: LeagueMove; last?: boolean; myId?: string | null }) {
+export function MoveRow({ m, last, myId, action }: {
+  m: LeagueMove; last?: boolean; myId?: string | null; action?: ReactNode;      // action: botón a la derecha
+}) {
   const mine = !!myId && (m.buyer_id === myId || m.seller_id === myId);
   return (
     <Row last={last} onPress={() => router.push(`/rider/${m.rider_id}`)}>
       <RiderAvatar name={m.rider_name} team={m.pro_team} size={36} />
       <View style={{ flex: 1 }}>
-        <Txt numberOfLines={1} style={mine ? { fontFamily: fonts.bodyBold } : undefined}>{moveText(m)}</Txt>
+        <Txt numberOfLines={1} style={[mine && { fontFamily: fonts.bodyBold }, m.voided && { textDecorationLine: 'line-through' }]}>{moveText(m)}</Txt>
         {/* el dueño anterior (clausulazos y compras a otro jugador), a la derecha de la hora */}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Txt variant="small" numberOfLines={1} style={{ flex: 1 }}>
-            {dateTime(m.created_at)}{m.kind !== 'sale_game' && m.seller_team ? ` · ${t('market.from', { team: m.seller_team })}` : ''}
+            {m.voided ? `${t('manage.undone')} · ` : ''}{dateTime(m.created_at)}{m.kind !== 'sale_game' && m.seller_team ? ` · ${t('market.from', { team: m.seller_team })}` : ''}
           </Txt>
           <Txt variant="number">{money(m.amount)}</Txt>
         </View>
       </View>
+      {action}
     </Row>
   );
 }

@@ -2,20 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { Button } from '@/components/Button';
 import { Input, Segmented } from '@/components/Inputs';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { PhotoCrop } from '@/components/PhotoCrop';
 import { Screen } from '@/components/Screen';
 import { Section } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { showToast } from '@/components/Toast';
 import { useAuth } from '@/context/AuthContext';
+import { UserAvatar } from '@/components/UserAvatar';
 import { useLeague } from '@/context/LeagueContext';
 import { useTheme } from '@/context/ThemeContext';
 import { LANGUAGES, t, useI18n } from '@/i18n';
 import { api } from '@/lib/api';
+import { useWide } from '@/lib/layout';
 import { supabase } from '@/lib/supabase';
 import { cardShadow, colors, space, themed } from '@/theme';
 
@@ -48,9 +51,11 @@ export default function Perfil() {
   const { leagueId, me, refresh, selectLeague } = useLeague();
   const { lang, setLang } = useI18n();
   const { pref, setPref } = useTheme();
+  const wide = useWide();                 // en el móvil el botón de administrar va sin icono, para que quepa
   const userId = session?.user.id;
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [crop, setCrop] = useState<string | null>(null);        // web: foto elegida, a la espera del recorte
   const [team, setTeam] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -75,7 +80,11 @@ export default function Perfil() {
   async function pickPhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true });
     if (res.canceled || !userId) return;
-    const asset = res.assets[0];
+    // en la web el selector no deja recortar: se hace aquí, antes de subirla
+    if (Platform.OS === 'web') { setMsg(null); setCrop(res.assets[0].uri); } else await upload(res.assets[0]);
+  }
+
+  async function upload(asset: { uri: string; base64?: string | null; mimeType?: string }) {
     await run('photo', async () => {
       // En Android, fetch(uri).arrayBuffer() devuelve un fichero vacío: se usan los bytes en base64 del selector
       const body = asset.base64
@@ -99,13 +108,20 @@ export default function Perfil() {
     <Screen padded size="narrow">
       <View style={styles.head}>
         <Pressable onPress={pickPhoto} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
-          {avatar ? <Image source={{ uri: avatar }} style={styles.avatar} /> : <View style={[styles.avatar, styles.noAvatar]} />}
+          <UserAvatar url={avatar ?? me?.avatar_url} name={me?.team_name ?? name} size={64} style={styles.avatar} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Txt variant="title">{name || t('profile.title')}</Txt>
           <Button small kind="quiet" label={t('profile.changePhoto')} onPress={pickPhoto} busy={busy === 'photo'} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
         </View>
+        {/* gestión de la liga abierta: solo sus administradores */}
+        {leagueId && me?.is_admin ? (
+          <Button small kind="secondary" leftIcon={wide ? 'settings-outline' : undefined} label={t('manage.open')} onPress={() => router.push('/manage')} />
+        ) : null}
       </View>
+      <PhotoCrop uri={crop} onCancel={() => setCrop(null)}
+                 onError={() => { setCrop(null); setMsg({ ok: false, text: t('profile.photoError') }); }}
+                 onDone={async (base64) => { await upload({ uri: '', base64, mimeType: 'image/jpeg' }); setCrop(null); }} />
       {msg ? <Txt style={{ color: msg.ok ? colors.green : colors.red, marginBottom: space.m }}>{msg.text}</Txt> : null}
 
       <View style={styles.inline}>
@@ -172,11 +188,10 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: space.l, marginBottom: space.xl, backgroundColor: colors.paper,
     borderRadius: 20, padding: space.l, ...cardShadow,
   },
-  avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: colors.jersey },
+  avatar: { borderWidth: 2, borderColor: colors.jersey },
   // campo con su botón de guardar al lado, a la altura del campo
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: space.s },
   save: { marginBottom: space.l, minHeight: 44 },
-  noAvatar: { backgroundColor: colors.line },
   social: { flexDirection: 'row', gap: space.m, marginTop: space.xl },
   socialCard: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: colors.paper, borderRadius: 16,

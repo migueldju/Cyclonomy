@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLeague } from '../context/LeagueContext';
 import { t } from '../i18n';
@@ -8,13 +8,13 @@ import { moneyShort } from '../lib/format';
 import { useWide } from '../lib/layout';
 import { colors, fonts, space, themed, type } from '../theme';
 import { PositionJersey } from './PositionJersey';
+import { UserAvatar } from './UserAvatar';
 import { Txt } from './Txt';
 
 /** Barra superior común: foto (abre el perfil) · nombre del equipo · puesto y valor de la plantilla */
 export function TopBar({ back }: { back?: boolean }) {
   const insets = useSafeAreaInsets();
   const { me } = useLeague();
-  const initials = (me?.display_name ?? me?.team_name ?? '?').trim().slice(0, 1).toUpperCase();
   const wide = useWide();
 
   // en la web de escritorio el equipo, el puesto y el dinero van en el menú lateral: aquí queda solo «volver»
@@ -40,13 +40,7 @@ export function TopBar({ back }: { back?: boolean }) {
           </Pressable>
         ) : null}
         <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={t('topbar.profile')}>
-          {me?.avatar_url ? (
-            <Image source={{ uri: me.avatar_url }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, styles.avatarEmpty]}>
-              <Txt style={styles.initials}>{initials}</Txt>
-            </View>
-          )}
+          <UserAvatar url={me?.avatar_url} name={me?.team_name} size={34} style={styles.avatar} />
         </Pressable>
       </View>
 
@@ -80,9 +74,7 @@ const styles = themed(() => StyleSheet.create({
     borderBottomLeftRadius: 22, borderBottomRightRadius: 22,
   },
   left: { flexDirection: 'row', alignItems: 'center', gap: space.s, minWidth: 92 },
-  avatar: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.jersey },
-  avatarEmpty: { backgroundColor: colors.asphaltSoft, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: fonts.bodyBold, color: colors.onDark, fontSize: type.small },
+  avatar: { borderWidth: 2, borderColor: colors.jersey },
   team: { flex: 1, textAlign: 'center', fontFamily: fonts.display, fontSize: 22, letterSpacing: 0.8, color: colors.onDark },
   pill: { backgroundColor: colors.asphaltSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   right: { flexDirection: 'row', alignItems: 'center', gap: space.s, minWidth: 92, justifyContent: 'flex-end' },
