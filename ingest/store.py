@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 
 def upsert_team(db, slug: str, name: str, level: str, season: int) -> int:
@@ -167,6 +168,22 @@ def stored_results(db, stage_id: int) -> dict[str, list[tuple[str, int]]]:
             "where r.stage_id = %s order by r.kind, r.position", (stage_id,)):
         out.setdefault(kind, []).append((slug, pos))
     return out
+
+
+def set_team_countries(db, teams: list[dict]) -> None:
+    """País de los equipos ([{name, country}]), para la bandera de las etapas que gana un equipo. Solo escribe lo que cambia."""
+    rows = {re.sub(r"[^a-z0-9]+", "", t["name"].lower()): t["country"] for t in teams if t.get("country")}
+    rows.pop("", None)
+    if rows:
+        db.execute("""insert into public.team_country (name_key, country)
+                      select * from unnest(%s::text[], %s::text[])
+                      on conflict (name_key) do update set country = excluded.country
+                      where team_country.country <> excluded.country""", (list(rows), list(rows.values())))
+
+
+def set_ttt(db, stage_id: int, ttt: bool) -> None:
+    """Marca la etapa como contrarreloj por equipos (cada corredor lleva el puesto de su equipo y un quinto de sus puntos)."""
+    db.execute("update public.stage set is_ttt = %s where id = %s and is_ttt <> %s", (ttt, stage_id, ttt))
 
 
 def set_results(db, stage_id: int, results: dict[str, list[tuple[str, int]]], is_stage_race: bool) -> int:

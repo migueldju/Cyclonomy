@@ -7,6 +7,7 @@ import { moneyShort } from '../lib/format';
 import { SIDEBAR_WIDTH } from '../lib/layout';
 import { colors, fonts, space, themed, type } from '../theme';
 import { PositionJersey } from './PositionJersey';
+import { UserAvatar } from './UserAvatar';
 import { Txt } from './Txt';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -23,7 +24,6 @@ const ITEMS: { path: string; label: string; icon: IconName }[] = [
 export function SideBar() {
   const { me } = useLeague();
   const path = usePathname();
-  const initials = (me?.display_name ?? me?.team_name ?? '?').trim().slice(0, 1).toUpperCase();
 
   return (
     <View style={styles.bar} accessibilityRole="menu">
@@ -56,9 +56,7 @@ export function SideBar() {
                    style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) =>
                      [styles.me, hovered && styles.itemHover, pressed && { opacity: 0.8 }]}>
           <View style={styles.meTop}>
-            {me.avatar_url ? <Image source={{ uri: me.avatar_url }} style={styles.avatar} /> : (
-              <View style={[styles.avatar, styles.avatarEmpty]}><Txt style={styles.initials}>{initials}</Txt></View>
-            )}
+            <UserAvatar url={me.avatar_url} name={me.team_name} size={38} style={styles.avatar} />
             <View style={{ flex: 1 }}>
               <Txt numberOfLines={1} style={styles.team}>{me.team_name}</Txt>
               <Txt numberOfLines={1} style={styles.league}>{me.league_name}</Txt>
@@ -86,9 +84,7 @@ const styles = themed(() => StyleSheet.create({
   me: { borderRadius: 16, padding: space.m, gap: space.m, backgroundColor: 'rgba(255,255,255,0.05)' },
   meTop: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   meBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s },
-  avatar: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: colors.jersey },
-  avatarEmpty: { backgroundColor: colors.asphaltSoft, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: fonts.bodyBold, color: colors.onDark, fontSize: type.small },
+  avatar: { borderWidth: 2, borderColor: colors.jersey },
   team: { fontFamily: fonts.display, fontSize: 20, letterSpacing: 0.6, color: colors.onDark },
   league: { fontFamily: fonts.body, fontSize: type.small, color: '#A9B4B9' },
   pill: { backgroundColor: colors.asphaltSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 },

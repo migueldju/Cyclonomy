@@ -1,31 +1,26 @@
-import { useState } from 'react';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { HeroCard } from '@/components/Hero';
 import { Button } from '@/components/Button';
-import { DEFAULT_SETTINGS, depthHint, depthOptions, LeagueSettingsForm } from '@/components/LeagueSettingsForm';
+import { CATCH_UP_PER_POINT, depthHint, depthOptions } from '@/components/LeagueSettingsForm';
 import { Screen } from '@/components/Screen';
 import { ScoringGroups, schemeLabel, schemeOf } from '@/components/ScoringSystems';
 import { ErrorText, Row, Section } from '@/components/Section';
 import { Txt } from '@/components/Txt';
-import { showToast } from '@/components/Toast';
 import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { money } from '@/lib/format';
-import { shareInvite } from '@/lib/invite';
-import type { League } from '@/lib/types';
+import { money, ordinal } from '@/lib/format';
 import { space } from '@/theme';
 
 const rules = () => [1, 2, 3, 4, 5, 6, 7, 10, 8, 9].map((n) => t(`rules.r${n}` as 'rules.r1'));
 
 export default function Normativa() {
-  const { leagueId, me, refresh } = useLeague();
+  const { leagueId, me } = useLeague();
   const id = leagueId ?? '';
   const league = useLoader(() => api.league(id), [id], !!leagueId);
   const cats = useLoader(() => api.categories());
-  const [editing, setEditing] = useState(false);
-  const [codeError, setCodeError] = useState<string | null>(null);
   const lg = league.data;
 
   return (
@@ -36,27 +31,9 @@ export default function Normativa() {
       </HeroCard>
       <ErrorText error={league.error} />
 
-      {lg && editing ? (
-        <Section title={t('rules.edit')}>
-          <View style={{ padding: space.l }}>
-            <LeagueSettingsForm
-              initial={{ ...DEFAULT_SETTINGS, ...pick(lg) }}
-              initialName={lg.name}
-              submitLabel={t('rules.save')}
-              onSubmit={async (name, s) => {
-                await api.updateLeague(id, { ...s, name });
-                showToast(t('toast.leagueSaved'));
-                setEditing(false);
-                league.reload();
-                refresh();
-              }}
-            />
-            <Button kind="quiet" label={t('common.cancel')} onPress={() => setEditing(false)} style={{ marginTop: space.s }} />
-          </View>
-        </Section>
-      ) : lg ? (
+      {lg ? (
         <Section title={t('rules.params')}
-                 action={me?.is_admin ? <Button small kind="secondary" label={t('rules.editShort')} onPress={() => setEditing(true)} /> : undefined}>
+                 action={me?.is_admin ? <Button small kind="secondary" label={t('manage.title')} onPress={() => router.push('/manage')} /> : undefined}>
           <Param label={t('scoring.title')} value={schemeLabel(lg.scoring_system)} />
           <Param label={t('settings.maxRiders')} value={String(lg.max_riders)} />
           <Param label={t('tabs.calendar')} value={depthOptions().find((o) => o.value === lg.calendar_depth)?.label ?? ''}
@@ -64,23 +41,16 @@ export default function Normativa() {
           <Param label={t('tabs.market')} value={t('rules.marketValue', { n: lg.market_size, hour: `${String(lg.market_hour).padStart(2, '0')}:00` })} />
           <Param label={t('settings.clauses')} value={lg.clauses_enabled ? t('rules.on') : t('rules.off')} />
           <Param label={t('settings.payout')} value={t('rules.perPoint', { amount: money(lg.payout_per_point) })}
-                 hint={t('rules.paidMondays', { text: t('rules.perPoint', { amount: money(lg.payout_per_point) }) })} last />
-        </Section>
-      ) : null}
-
-      {me?.is_admin && lg ? (
-        <Section title={t('rules.invitation')}>
-          <View style={{ padding: space.l, gap: space.m }}>
-            <Txt>{t('rules.code')} <Txt variant="number">{lg.invite_code}</Txt></Txt>
-            <Button kind="secondary" label={t('home.shareInvite')}
-                    onPress={() => shareInvite(lg.name, lg.invite_code)} />
-            <Button kind="quiet" label={t('rules.newCode')}
-                    onPress={async () => {
-                      setCodeError(null);
-                      try { await api.regenerateCode(id); showToast(t('toast.newCode')); league.reload(); } catch (e) { setCodeError((e as Error).message); }
-                    }} />
-            <ErrorText error={codeError} />
-          </View>
+                 hint={t('rules.paidMondays', { text: t('rules.perPoint', { amount: money(lg.payout_per_point) }) })}
+                 last={!lg.payout_by_position?.length && !lg.catch_up_enabled} />
+          {lg.payout_by_position?.length ? (
+            <Param label={t('settings.prizes')} value={lg.payout_by_position.map((v, i) => `${ordinal(i + 1)} ${money(v)}`.replace(/ /g, '\u00a0')).join(' · ')}
+                   hint={t('settings.prizesHint')} last={!lg.catch_up_enabled} />
+          ) : null}
+          {lg.catch_up_enabled ? (
+            <Param label={t('settings.catchUp')} value={t('rules.perPoint', { amount: money(CATCH_UP_PER_POINT) })}
+                   hint={t('settings.catchUpHint', { amount: money(CATCH_UP_PER_POINT) })} last />
+          ) : null}
         </Section>
       ) : null}
 
@@ -97,11 +67,6 @@ export default function Normativa() {
   );
 }
 
-function pick(lg: League) {
-  const { max_riders, calendar_depth, market_size, market_hour, clauses_enabled } = lg;
-  return { max_riders, calendar_depth, market_size, market_hour, clauses_enabled };
-}
-
 function Param({ label, value, hint, last }: { label: string; value: string; hint?: string; last?: boolean }) {
   return (
     <Row last={last}>
@@ -113,5 +78,3 @@ function Param({ label, value, hint, last }: { label: string; value: string; hin
     </Row>
   );
 }
-
-

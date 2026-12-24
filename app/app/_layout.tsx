@@ -125,6 +125,7 @@ function Gate({ splash }: { splash: boolean }) {
       <Stack.Screen name="race/[raceId]" options={withBar} />
       <Stack.Screen name="stage/[stageId]" options={withBar} />
       <Stack.Screen name="rules" options={withBar} />
+      <Stack.Screen name="manage" options={withBar} />
       <Stack.Screen name="profile" options={withBar} />
       <Stack.Screen name="security" options={withBar} />
       <Stack.Screen name="admin" options={withBar} />

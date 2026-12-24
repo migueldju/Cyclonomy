@@ -186,7 +186,7 @@ export function AmountSheet({ visible, onClose, title, subtitle, chips, min, ini
       ) : null}
       <View style={styles.amountBox}>
         <TextInput
-          value={amount != null ? money(amount).replace(' €', '') : ''}
+          value={amount != null ? money(amount).replace(/\s*€/, '') : ''}
           onChangeText={setText}
           keyboardType="number-pad"
           style={styles.amount}
