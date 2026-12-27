@@ -30,7 +30,7 @@ const KITS: [string, string, string, string][] = [
   ['cofidis', '#8B1E3F', '#F2C230', 'cof'],
   ['euskaltel', '#F28C00', '#FFFFFF', 'eus'],
   ['mbh', '#1F3C88', '#3FB8A8', 'mbh'],
-  ['modern adventure', '#6B1F2A', '#C9A15A', 'pec'],
+  ['modern adventure', '#9E1830', '#E8B682', 'pec'],
   ['q36.5', '#1B2A4A', '#9B9B9B', 'q36'],
   ['solution tech', '#1E5BB8', '#F2C230', 'tft'],
   ['toscana', '#1E5BB8', '#F2C230', 'tft'],

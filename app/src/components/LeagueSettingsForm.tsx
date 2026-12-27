@@ -28,7 +28,7 @@ export const CATCH_UP_PER_POINT = 100;
 export const DEFAULT_SETTINGS: Required<Pick<LeagueSettings,
   'max_riders' | 'calendar_depth' | 'market_size' | 'market_hour' | 'clauses_enabled' | 'scoring_system' |
   'wt_split' | 'payout_by_position' | 'catch_up_enabled'>> = {
-  max_riders: 22, calendar_depth: 4, market_size: 18, market_hour: 8, clauses_enabled: true,
+  max_riders: 30, calendar_depth: 4, market_size: 18, market_hour: 8, clauses_enabled: true,
   // por defecto, el sistema de Cyclonomy con el WorldTour dividido
   scoring_system: 'cyclonomy', wt_split: true,
   // repartos semanales opcionales, además del dinero por puntos
@@ -86,7 +86,7 @@ export function LeagueSettingsForm({ initial, initialName, submitLabel, onSubmit
                  options={depthOptions().filter((o) => o.value !== 1 || initial.calendar_depth === 1)}
                  onChange={(v) => set('calendar_depth', v)} />
       <Txt variant="small" style={{ marginTop: -space.s, marginBottom: space.l }}>{depthHint(s.calendar_depth)}</Txt>
-      <Stepper label={t('settings.maxRiders')} value={s.max_riders} min={16} max={40} icon="people-outline"
+      <Stepper label={t('settings.maxRiders')} value={s.max_riders} min={20} max={40} icon="people-outline"
                onChange={(v) => set('max_riders', v)} />
       <Stepper label={t('settings.marketSize')} value={s.market_size} min={1} max={30} icon="pricetags-outline"
                onChange={(v) => set('market_size', v)} />

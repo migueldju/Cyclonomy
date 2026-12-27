@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { AvatarEditor } from '@/components/AvatarEditor';
 import { Button } from '@/components/Button';
 import { Input, Segmented } from '@/components/Inputs';
 import { LanguagePicker } from '@/components/LanguagePicker';
@@ -18,6 +19,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { useTheme } from '@/context/ThemeContext';
 import { LANGUAGES, t, useI18n } from '@/i18n';
 import { api } from '@/lib/api';
+import { decodeLook, defaultLook, encodeLook } from '@/lib/avatarLook';
 import { useWide } from '@/lib/layout';
 import { supabase } from '@/lib/supabase';
 import { cardShadow, colors, space, themed } from '@/theme';
@@ -56,6 +58,7 @@ export default function Perfil() {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
   const [crop, setCrop] = useState<string | null>(null);        // web: foto elegida, a la espera del recorte
+  const [designing, setDesigning] = useState(false);            // ventana de la foto de perfil: foto o ciclista genérico
   const [team, setTeam] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -80,6 +83,7 @@ export default function Perfil() {
   async function pickPhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true });
     if (res.canceled || !userId) return;
+    setDesigning(false);
     // en la web el selector no deja recortar: se hace aquí, antes de subirla
     if (Platform.OS === 'web') { setMsg(null); setCrop(res.assets[0].uri); } else await upload(res.assets[0]);
   }
@@ -104,24 +108,42 @@ export default function Perfil() {
     });
   }
 
+  const current = avatar ?? me?.avatar_url ?? null;
+  const teamName = me?.team_name ?? name;                         // decide el ciclista de quien no ha elegido nada
+
+  const openPhoto = () => { setMsg(null); setDesigning(true); };
+  const photoButton = (
+    <Button small kind="secondary" leftIcon="camera-outline" label={t('profile.changePhoto')} onPress={openPhoto} busy={busy === 'photo'}
+            style={wide ? { alignSelf: 'flex-start', marginTop: space.s } : undefined} />
+  );
+
   return (
     <Screen padded size="narrow">
       <View style={styles.head}>
-        <Pressable onPress={pickPhoto} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
-          <UserAvatar url={avatar ?? me?.avatar_url} name={me?.team_name ?? name} size={64} style={styles.avatar} />
+        <Pressable onPress={openPhoto} accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}>
+          <UserAvatar url={current} name={teamName} size={64} style={styles.avatar} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Txt variant="title">{name || t('profile.title')}</Txt>
-          <Button small kind="quiet" label={t('profile.changePhoto')} onPress={pickPhoto} busy={busy === 'photo'} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
+          {wide ? photoButton : null}
         </View>
         {/* gestión de la liga abierta: solo sus administradores */}
         {leagueId && me?.is_admin ? (
           <Button small kind="secondary" leftIcon={wide ? 'settings-outline' : undefined} label={t('manage.open')} onPress={() => router.push('/manage')} />
         ) : null}
+        {/* en el móvil no cabe junto al nombre: va debajo, a todo el ancho */}
+        {wide ? null : <View style={{ width: '100%' }}>{photoButton}</View>}
       </View>
       <PhotoCrop uri={crop} onCancel={() => setCrop(null)}
                  onError={() => { setCrop(null); setMsg({ ok: false, text: t('profile.photoError') }); }}
                  onDone={async (base64) => { await upload({ uri: '', base64, mimeType: 'image/jpeg' }); setCrop(null); }} />
+      <AvatarEditor visible={designing} initial={decodeLook(current) ?? defaultLook(teamName)} photo={decodeLook(current) ? null : current}
+                    onPickPhoto={pickPhoto}
+                    onCancel={() => setDesigning(false)}
+                    onSave={async (look) => {
+                      await run('avatar', async () => { await api.updateProfile(null, encodeLook(look)); setAvatar(encodeLook(look)); return t('avatar.saved'); });
+                      setDesigning(false);
+                    }} />
       {msg ? <Txt style={{ color: msg.ok ? colors.green : colors.red, marginBottom: space.m }}>{msg.text}</Txt> : null}
 
       <View style={styles.inline}>
@@ -185,7 +207,7 @@ export default function Perfil() {
 
 const styles = themed(() => StyleSheet.create({
   head: {
-    flexDirection: 'row', alignItems: 'center', gap: space.l, marginBottom: space.xl, backgroundColor: colors.paper,
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.l, marginBottom: space.xl, backgroundColor: colors.paper,
     borderRadius: 20, padding: space.l, ...cardShadow,
   },
   avatar: { borderWidth: 2, borderColor: colors.jersey },

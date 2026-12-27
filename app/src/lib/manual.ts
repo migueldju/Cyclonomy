@@ -16,7 +16,7 @@ const ES: ManualSection[] = [
         'Crea la tuya y elige sus parámetros, o entra en otra con su código o su enlace. El país de tu equipo no se puede cambiar después.',
         'Puedes estar en varias ligas: cada una tiene su equipo, su dinero y su clasificación.'] },
       { q: 'Con qué empiezas', a: [
-        '8.000.000 € y 16 ciclistas al azar que suman unos 4.000.000 €.'] },
+        '8.000.000 € y 20 ciclistas al azar que suman unos 5.000.000 €.'] },
       { q: 'Las pantallas', a: [
         'Inicio: tu puesto, las noticias de la liga y las carreras de hoy y las próximas.',
         'Mercado: ciclistas del día, ventas de otros jugadores y ofertas.',
@@ -38,7 +38,7 @@ const ES: ManualSection[] = [
         '· Hasta .Pro: lo anterior más las carreras .Pro.',
         '· Hasta .1: lo anterior más las carreras .1.'] },
       { q: 'Plantilla, mercado y clausulazos', a: [
-        'El administrador decide el máximo de ciclistas por equipo (de 16 a 40), cuántos salen al mercado cada día (de 1 a 30), a qué hora y si hay clausulazos.',
+        'El administrador decide el máximo de ciclistas por equipo (de 20 a 40), cuántos salen al mercado cada día (de 1 a 30), a qué hora y si hay clausulazos.',
         'Puede cambiarlo cuando quiera desde la normativa, en «Gestión de la liga».'] },
       { q: 'Gestionar la liga', a: [
         'Los administradores pueden anular traspasos, dar dinero, nombrar a otros administradores y expulsar jugadores.',
@@ -110,7 +110,7 @@ const ES: ManualSection[] = [
       { q: 'La cláusula', a: [
         'Es lo que otro jugador tiene que pagarte para llevarse a tu ciclista. Empieza en el 130 % de lo que pagaste o de su valor de mercado, lo que sea mayor.'] },
       { q: 'Subirla o bajarla', a: [
-        'Entre el 130 % y el 700 %. Subirla cuesta la mitad de la subida; bajarla te devuelve un cuarto de la bajada.'] },
+        'Escribes la cantidad que quieras, desde el 130 % y sin máximo. Subirla cuesta la mitad de la subida; bajarla te devuelve un cuarto de la bajada.'] },
       { q: 'Pagar una cláusula (clausulazo)', a: [
         'El dinero va a su dueño y el ciclista es tuyo al momento.',
         'No se puede los domingos de 14:00 a 24:00 ni si la liga los tiene desactivados.'] },
@@ -160,7 +160,7 @@ const EN: ManualSection[] = [
         'Create your own and choose its settings, or join another with its code or link. Your team’s country can’t be changed later.',
         'You can be in several leagues: each has its own team, money and standings.'] },
       { q: 'What you start with', a: [
-        '€8,000,000 and 16 random riders worth around €4,000,000 in total.'] },
+        '€8,000,000 and 20 random riders worth around €5,000,000 in total.'] },
       { q: 'The screens', a: [
         'Home: your position, league news, and today’s and upcoming races.',
         'Market: today’s riders, other players’ sales and offers.',
@@ -182,7 +182,7 @@ const EN: ManualSection[] = [
         '· Up to .Pro: the above plus .Pro races.',
         '· Up to .1: the above plus .1 races.'] },
       { q: 'Squad, market and release clauses', a: [
-        'The admin sets the maximum riders per team (16 to 40), how many come up on the market each day (1 to 30), at what time, and whether release clauses can be paid.',
+        'The admin sets the maximum riders per team (20 to 40), how many come up on the market each day (1 to 30), at what time, and whether release clauses can be paid.',
         'These can be changed at any time from the league rules, under “Manage league”.'] },
       { q: 'Managing the league', a: [
         'Admins can undo transfers, give money, appoint other admins and remove players.',
@@ -254,7 +254,7 @@ const EN: ManualSection[] = [
       { q: 'The release clause', a: [
         'What another player has to pay you to take your rider. It starts at 130% of what you paid or of his market value, whichever is higher.'] },
       { q: 'Raising or lowering it', a: [
-        'Between 130% and 700%. Raising it costs half the increase; lowering it refunds a quarter of the decrease.'] },
+        'Enter any amount you like, from 130% with no maximum. Raising it costs half the increase; lowering it refunds a quarter of the decrease.'] },
       { q: 'Paying a release clause', a: [
         'The money goes to the owner and the rider is yours at once.',
         'Not possible on Sundays from 14:00 to 24:00, or if the league has them turned off.'] },

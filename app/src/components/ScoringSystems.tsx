@@ -32,6 +32,9 @@ const groupName = (scheme: ScoringScheme, grp: string) => scheme !== 'uci' ? cat
 const groupShort = (scheme: ScoringScheme, grp: string, stageRace: boolean) =>
   categoryLabel(scheme !== 'uci' ? grp : UCI_AS_CATEGORY[grp] ?? grp, stageRace);
 
+// Mundial, continentales y nacionales, con sus contrarrelojes
+const CHAMPIONSHIPS = ['WC', 'WC_ITT', 'CC', 'CC_ITT', 'NC', 'NC_ITT'];
+
 const KIND_ORDER = ['oneday', 'gc', 'stage', 'leader', 'points_jersey', 'kom_jersey', 'points_final', 'kom_final'];
 const kindLabel = (k: string) => {
   const key = `scoring.${k}` as 'scoring.oneday';
@@ -55,7 +58,9 @@ export function ScoringGroups({ scheme, cats, depth, races = true }: {
   // el Mundial CRI se muestra dentro del Mundial, como una tabla más del mismo nivel
   const [worlds, worldsTT] = scheme === 'uci' ? ['WO', 'WO.TT'] : ['WC', 'WC_ITT'];
   const tt = visible.some((g) => g.grp === worlds) ? visible.find((g) => g.grp === worldsTT) : undefined;
-  const groups = tt ? visible.filter((g) => g !== tt) : visible;
+  // los campeonatos, al final; el resto, en el orden en que llegan (de más a menos puntos)
+  const last = (grp: string) => CHAMPIONSHIPS.indexOf(scheme !== 'uci' ? grp : UCI_AS_CATEGORY[grp] ?? grp);
+  const groups = (tt ? visible.filter((g) => g !== tt) : [...visible]).sort((a, b) => last(a.grp) - last(b.grp));
   if (!data.data) return <Txt variant="small" style={{ padding: space.l }}>{t('common.loading')}</Txt>;
   return (
     <>
