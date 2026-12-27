@@ -36,13 +36,8 @@ export function actionsFor(r: RosterRow, opts: { onChangeClause?: () => void; on
   return out;
 }
 
-/** La cláusula va del 130 % al 700 % de su base (lo pagado o, si es mayor, el valor de mercado), de 1 en 1 % */
-export const CLAUSE_MIN_PCT = 130;
-export const CLAUSE_MAX_PCT = 700;
-
-/** Porcentaje actual de la cláusula sobre su base, redondeado al 1 % */
-export const clauseCurrentPct = (r: { clause: number; clause_base: number }) =>
-  Math.min(CLAUSE_MAX_PCT, Math.max(CLAUSE_MIN_PCT, Math.round((r.clause / Math.max(1, r.clause_base)) * 100)));
+/** Cláusula mínima: el 130 % de su base (lo pagado o, si es mayor, el valor de mercado). No hay máxima */
+export const clauseMin = (r: { clause_base: number }) => Math.ceil((r.clause_base * 13) / 10);
 
 /** Lo que cuesta (positivo) o devuelve (negativo) poner la cláusula en una cantidad: la mitad de la subida, un cuarto de la bajada */
 export function clauseChange(clause: number, target: number): number {

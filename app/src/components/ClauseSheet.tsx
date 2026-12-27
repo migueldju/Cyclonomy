@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { t } from '../i18n';
 import { api } from '../lib/api';
-import { money, moneyShort } from '../lib/format';
-import { CLAUSE_MAX_PCT, CLAUSE_MIN_PCT, clauseChange, clauseCurrentPct } from '../lib/rosterActions';
+import { money, moneyShort, parseAmount } from '../lib/format';
+import { clauseChange, clauseMin } from '../lib/rosterActions';
 import type { RosterRow } from '../lib/types';
 import { colors, fonts, space, themed, type } from '../theme';
 import { Button } from './Button';
@@ -12,36 +11,35 @@ import { StatTile, StatTiles } from './Hero';
 import { InfoButton } from './Info';
 import { showToast } from './Toast';
 import { Sheet } from './Modal';
-import { RangeSlider } from './RangeSlider';
 import { ErrorText } from './Section';
 import { Txt } from './Txt';
 
-const STEPS = CLAUSE_MAX_PCT - CLAUSE_MIN_PCT + 1;      // de 1 en 1 %: 130 %, 131 % … 700 %
+const MAX_DIGITS = 12;          // lo que cabe en el campo; el límite real es el saldo
 
 /**
- * Cambiar la cláusula de uno de mis ciclistas: una barra del 130 % al 700 % de su base (lo que pagó o, si es
- * mayor, su valor de mercado), de 1 en 1 %, con − y + para afinar. Subir cuesta la mitad de lo que sube; bajar
- * devuelve un cuarto.
+ * Cambiar la cláusula de uno de mis ciclistas: se escribe la cantidad, desde el 130 % de su base (lo que pagó o, si es
+ * mayor, su valor de mercado) y sin máximo. Subir cuesta la mitad de lo que sube; bajar devuelve un cuarto.
  */
 export function ClauseSheet({ row, available, visible, onClose, onDone }: {
   row: RosterRow | null; available: number | null | undefined; visible: boolean; onClose: () => void; onDone?: () => void;
 }) {
-  const current = row ? clauseCurrentPct(row) : CLAUSE_MIN_PCT;
-  const [pct, setPct] = useState(current);
+  const current = row?.clause ?? 0;
+  const [target, setTarget] = useState<number | null>(current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (visible) { setPct(current); setError(null); } }, [visible, current]);
+  useEffect(() => { if (visible) { setTarget(current); setError(null); } }, [visible, current]);
 
   if (!row) return null;
-  const target = Math.round((row.clause_base * pct) / 100);
-  const same = pct === current;
-  const change = same ? 0 : clauseChange(row.clause, target);     // > 0 pago, < 0 me devuelven
+  const min = clauseMin(row);
+  const same = target == null || target === current;
+  const low = !same && target < min;
+  const change = same || low ? 0 : clauseChange(current, target);     // > 0 pago, < 0 me devuelven
   const after = available != null ? available - change : null;
   const short = change > 0 && after != null && after < 0;
-  const move = (d: number) => setPct((p) => Math.min(CLAUSE_MAX_PCT, Math.max(CLAUSE_MIN_PCT, p + d)));
+  const blocked = same || low || short;
 
   async function confirm() {
-    if (!row || same) return;
+    if (!row || blocked || busy || target == null) return;
     setBusy(true);
     setError(null);
     try {
@@ -58,14 +56,20 @@ export function ClauseSheet({ row, available, visible, onClose, onDone }: {
 
   return (
     <Sheet visible={visible} onClose={onClose} title={t('clause.title', { name: row.rider_name })}>
-      <View style={styles.headline}>
-        <Txt variant="title" style={{ color: colors.inkSoft }}>{moneyShort(row.clause)}</Txt>
-        <Ionicons name="arrow-forward" size={20} color={colors.inkSoft} />
-        <Txt variant="display">{moneyShort(target)}</Txt>
-        <View style={styles.pct}><Txt style={styles.pctText}>{pct}{' '}%</Txt></View>
+      <Txt variant="label" style={{ marginBottom: space.xs }}>{t('clause.level')}</Txt>
+      <View style={styles.amountBox}>
+        <TextInput value={target != null ? money(target).replace(/\s*€\s*/, '') : ''} selectTextOnFocus
+                   onChangeText={(v) => { setTarget(parseAmount(v.replace(/\D/g, '').slice(0, MAX_DIGITS))); setError(null); }}
+                   onSubmitEditing={confirm} keyboardType="number-pad" style={styles.amount}
+                   accessibilityLabel={t('clause.level')} placeholder="0" placeholderTextColor={colors.inkSoft} />
+        <Txt style={styles.euro}>€</Txt>
       </View>
-      {same ? null : (
-        <StatTiles style={{ marginBottom: space.m }}>
+      <View style={styles.limits}>
+        <Txt variant="small">{t('actions.changeClauseDetail', { amount: moneyShort(current) })}</Txt>
+        <Txt variant="small" style={low && { color: colors.red }}>{t('sheet.minimum', { amount: money(min) })}</Txt>
+      </View>
+      {same || low ? null : (
+        <StatTiles style={{ marginTop: space.m }}>
           <StatTile label={change > 0 ? t('clause.pay') : t('clause.receive')} value={money(Math.abs(change))}
                     icon={change > 0 ? 'arrow-up-circle-outline' : 'arrow-down-circle-outline'}
                     color={change > 0 ? undefined : colors.green} />
@@ -76,26 +80,9 @@ export function ClauseSheet({ row, available, visible, onClose, onDone }: {
         </StatTiles>
       )}
 
-      <View style={styles.sliderRow}>
-        <Pressable onPress={() => move(-1)} style={styles.step} accessibilityRole="button" accessibilityLabel="−1 %">
-          <Txt variant="lead">−</Txt>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <RangeSlider single steps={STEPS} low={0} high={pct - CLAUSE_MIN_PCT} label={t('clause.level')}
-                       onChange={(_, h) => setPct(CLAUSE_MIN_PCT + h)} />
-        </View>
-        <Pressable onPress={() => move(1)} style={styles.step} accessibilityRole="button" accessibilityLabel="+1 %">
-          <Txt variant="lead">+</Txt>
-        </Pressable>
-      </View>
-      <View style={styles.ends}>
-        <Txt variant="small">{CLAUSE_MIN_PCT}{' '}%</Txt>
-        <Txt variant="small">{CLAUSE_MAX_PCT}{' '}%</Txt>
-      </View>
-
       <ErrorText error={error} />
-      <Button onPress={confirm} busy={busy} disabled={same || short} style={{ marginTop: space.l }}
-              label={same ? t('clause.chooseOther') : change > 0
+      <Button onPress={confirm} busy={busy} disabled={blocked} style={{ marginTop: space.l }}
+              label={same || low ? t('clause.chooseOther') : change > 0
                 ? t('clause.raiseTo', { clause: moneyShort(target), amount: money(change) })
                 : t('clause.lowerTo', { clause: moneyShort(target), amount: money(-change) })} />
       <View style={styles.foot}>
@@ -108,16 +95,12 @@ export function ClauseSheet({ row, available, visible, onClose, onDone }: {
 }
 
 const styles = themed(() => StyleSheet.create({
-  headline: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, flexWrap: 'wrap',
-    backgroundColor: colors.road, borderRadius: 18, paddingVertical: space.m, paddingHorizontal: space.l, marginBottom: space.m,
+  amountBox: {
+    flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: colors.road, borderRadius: 14,
+    paddingHorizontal: space.l, minHeight: 56,
   },
-  pct: { backgroundColor: colors.jersey, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  pctText: { fontFamily: fonts.bodyBold, fontSize: type.small, color: colors.jerseyInk },
+  amount: { flex: 1, minWidth: 0, textAlign: 'right', fontFamily: fonts.number, fontSize: type.title, color: colors.ink, paddingVertical: 0 },
+  euro: { fontFamily: fonts.number, fontSize: type.title, color: colors.inkSoft },
+  limits: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s, marginTop: space.s },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.m },
-  sliderRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  step: {
-    width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.road,
-  },
-  ends: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 44 },
 }));

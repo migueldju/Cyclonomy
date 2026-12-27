@@ -16,12 +16,13 @@ export function Input({ label, hint, ...rest }: TextInputProps & { label: string
 }
 
 /** Selector de una opción entre varias (segmentos) */
-export function Segmented<T extends string | number>({ label, options, value, onChange }: {
+export function Segmented<T extends string | number>({ label, hideLabel, options, value, onChange }: {
+  hideLabel?: boolean;          // el texto queda solo para los lectores de pantalla
   label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {
   return (
-    <View style={{ marginBottom: space.l }}>
-      <Txt variant="label" style={{ marginBottom: 6 }}>{label}</Txt>
+    <View style={{ marginBottom: space.l }} accessibilityLabel={hideLabel ? label : undefined}>
+      {hideLabel ? null : <Txt variant="label" style={{ marginBottom: 6 }}>{label}</Txt>}
       <View style={styles.segments}>
         {options.map((o) => {
           const on = o.value === value;
