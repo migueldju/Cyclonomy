@@ -27,13 +27,18 @@ export const CATCH_UP_PER_POINT = 100;
 
 export const DEFAULT_SETTINGS: Required<Pick<LeagueSettings,
   'max_riders' | 'calendar_depth' | 'market_size' | 'market_hour' | 'clauses_enabled' | 'scoring_system' |
-  'wt_split' | 'payout_by_position' | 'catch_up_enabled'>> = {
+  'wt_split' | 'payout_by_position' | 'catch_up_enabled' | 'clause_max_paid' | 'clause_max_received' | 'clause_one_per_rival'>> = {
   max_riders: 30, calendar_depth: 4, market_size: 18, market_hour: 8, clauses_enabled: true,
+  // clausulazos por semana, sin límites
+  clause_max_paid: null, clause_max_received: null, clause_one_per_rival: false,
   // por defecto, el sistema de Cyclonomy con el WorldTour dividido
   scoring_system: 'cyclonomy', wt_split: true,
   // repartos semanales opcionales, además del dinero por puntos
   payout_by_position: [], catch_up_enabled: false,
 };
+
+/** Límite semanal de clausulazos: 0 = sin límite */
+const limitText = (v: number) => (v ? String(v) : t('settings.noLimit'));
 
 /** La hora actual en Madrid (la del mercado), redondeada a la hora más cercana: la hora del mercado por defecto */
 export function currentMarketHour(): number {
@@ -96,6 +101,16 @@ export function LeagueSettingsForm({ initial, initialName, submitLabel, onSubmit
               icon="flash-outline"
               extra={<InfoButton compact title={t('settings.clauses')} items={[t('settings.clausesHint'), t('rules.r5'), t('rules.r6'), t('rules.r7')]}
                                  style={{ backgroundColor: colors.paper }} />} />
+      {s.clauses_enabled ? (
+        <>
+          <Stepper label={t('settings.clauseMaxPaid')} value={s.clause_max_paid ?? 0} min={0} max={10} icon="arrow-up-outline"
+                   onChange={(v) => set('clause_max_paid', v || null)} format={limitText} />
+          <Stepper label={t('settings.clauseMaxReceived')} value={s.clause_max_received ?? 0} min={0} max={10} icon="arrow-down-outline"
+                   onChange={(v) => set('clause_max_received', v || null)} format={limitText} />
+          <Toggle label={t('settings.clauseOnePerRival')} value={s.clause_one_per_rival} icon="person-outline"
+                  onChange={(v) => set('clause_one_per_rival', v)} />
+        </>
+      ) : null}
       <PrizeEditor value={s.payout_by_position} onChange={(v) => set('payout_by_position', v)} />
       <Toggle label={t('settings.catchUp')} value={s.catch_up_enabled} onChange={(v) => set('catch_up_enabled', v)}
               icon="trending-up-outline"

@@ -152,7 +152,8 @@ def split_name(full: str) -> tuple[str, str]:
 
 
 def parse_team(page: str) -> list[dict]:
-    """Corredores de la página de un equipo: [{cq_id, full_name, given, surname, nationality, birthdate}]."""
+    """Corredores de la página de un equipo: [{cq_id, full_name, given, surname, nationality, birthdate, note}].
+    La nota dice si solo está parte del año: «Contract from 1/02», «Contract until 31/01», «Trainee as from 1/08»."""
     out = []
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S):
         rid = re.search(r"riderid=(\d+)", row, re.I)
@@ -162,10 +163,20 @@ def parse_team(page: str) -> list[dict]:
         cells = [c for c in _cells(row) if c]
         birth = next((_date(c) for c in cells if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", c)), None)
         full = next((c for c in cells if re.search(r"[A-Za-z]", c) and not re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", c)), "")
+        note = next((c for c in cells if re.search(r"\b(from|until) \d{1,2}/\d{1,2}$", c)), None)
         given, surname = split_name(full)
         out.append(dict(cq_id=int(rid.group(1)), full_name=full, given=given, surname=surname,
-                        nationality=country(flag.group(1)) if flag else None, birthdate=birth))
+                        nationality=country(flag.group(1)) if flag else None, birthdate=birth, note=note))
     return out
+
+
+def in_team(rider: dict, year: int, today: dt.date) -> bool:
+    """Si el corredor está ya (y todavía) en el equipo en cuya página de ese año sale, según su nota."""
+    m = re.search(r"\b(from|until) (\d{1,2}/\d{1,2})$", rider.get("note") or "")
+    if not m:
+        return True
+    day = _date(m.group(2), year)
+    return today >= day if m.group(1) == "from" else today <= day
 
 
 def parse_team_header(page: str) -> tuple[str | None, str | None]:
@@ -380,6 +391,8 @@ def load_teams(db, season: int, write: bool = False) -> dict:
     riders = []
     for t in teams:
         t["slug"] = f"{slugify(t['name'])}-{season}"
+        # solo los que están hoy en el equipo: ni los que llegan más adelante ni los que ya se han ido
+        t["riders"] = [r for r in t["riders"] if in_team(r, season, dt.date.today())]
         for r in match_riders(db, t["riders"]):
             riders.append(dict(r, team_slug=t["slug"]))
     summary = dict(teams=len(teams), riders=len(riders), known=sum(r["known"] for r in riders),

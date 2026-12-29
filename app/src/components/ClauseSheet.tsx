@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import { api } from '../lib/api';
 import { money, moneyShort, parseAmount } from '../lib/format';
 import { clauseChange, clauseMin } from '../lib/rosterActions';
 import type { RosterRow } from '../lib/types';
 import { colors, fonts, space, themed, type } from '../theme';
+import { AmountField } from './AmountField';
 import { Button } from './Button';
 import { StatTile, StatTiles } from './Hero';
 import { InfoButton } from './Info';
@@ -57,13 +58,11 @@ export function ClauseSheet({ row, available, visible, onClose, onDone }: {
   return (
     <Sheet visible={visible} onClose={onClose} title={t('clause.title', { name: row.rider_name })}>
       <Txt variant="label" style={{ marginBottom: space.xs }}>{t('clause.level')}</Txt>
-      <View style={styles.amountBox}>
-        <TextInput value={target != null ? money(target).replace(/\s*€\s*/, '') : ''} selectTextOnFocus
+      <AmountField box={styles.amountBox} value={target != null ? money(target).replace(/\s*€\s*/, '') : ''} selectTextOnFocus
                    onChangeText={(v) => { setTarget(parseAmount(v.replace(/\D/g, '').slice(0, MAX_DIGITS))); setError(null); }}
-                   onSubmitEditing={confirm} keyboardType="number-pad" style={styles.amount}
-                   accessibilityLabel={t('clause.level')} placeholder="0" placeholderTextColor={colors.inkSoft} />
+                   onSubmitEditing={confirm} style={styles.amount} accessibilityLabel={t('clause.level')}>
         <Txt style={styles.euro}>€</Txt>
-      </View>
+      </AmountField>
       <View style={styles.limits}>
         <Txt variant="small">{t('actions.changeClauseDetail', { amount: moneyShort(current) })}</Txt>
         <Txt variant="small" style={low && { color: colors.red }}>{t('sheet.minimum', { amount: money(min) })}</Txt>

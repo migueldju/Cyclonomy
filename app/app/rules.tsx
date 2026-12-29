@@ -39,7 +39,12 @@ export default function Normativa() {
           <Param label={t('tabs.calendar')} value={depthOptions().find((o) => o.value === lg.calendar_depth)?.label ?? ''}
                  hint={depthHint(lg.calendar_depth)} />
           <Param label={t('tabs.market')} value={t('rules.marketValue', { n: lg.market_size, hour: `${String(lg.market_hour).padStart(2, '0')}:00` })} />
-          <Param label={t('settings.clauses')} value={lg.clauses_enabled ? t('rules.on') : t('rules.off')} />
+          <Param label={t('settings.clauses')} value={lg.clauses_enabled ? t('rules.on') : t('rules.off')}
+                 hint={lg.clauses_enabled ? [
+                   lg.clause_max_paid ? `${t('settings.clauseMaxPaid')}: ${lg.clause_max_paid}` : null,
+                   lg.clause_max_received ? `${t('settings.clauseMaxReceived')}: ${lg.clause_max_received}` : null,
+                   lg.clause_one_per_rival ? t('settings.clauseOnePerRival') : null,
+                 ].filter(Boolean).join('\n') : undefined} />
           <Param label={t('settings.payout')} value={t('rules.perPoint', { amount: money(lg.payout_per_point) })}
                  hint={t('rules.paidMondays', { text: t('rules.perPoint', { amount: money(lg.payout_per_point) }) })}
                  last={!lg.payout_by_position?.length && !lg.catch_up_enabled} />

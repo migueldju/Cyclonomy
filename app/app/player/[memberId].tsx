@@ -54,7 +54,7 @@ export default function Jugador() {
                    render={(r, last) => (
           <RiderRow key={r.ownership_id} name={r.rider_name} team={r.pro_team}
                     photo={r.photo_url} nationality={r.nationality}
-                    tags={riderTags({ status: r.status, locked_next: r.locked_next })}
+                    tags={riderTags({ status: r.status, locked: r.locked, locked_next: r.locked_next })}
                     value={r.market_value}
                     pointsBox={points(r.season_points)}
                     trend={r.trend ?? 0}
@@ -68,7 +68,7 @@ export default function Jugador() {
         title={picked?.rider_name ?? ''}
         onTitlePress={picked ? () => router.push(`/rider/${picked.rider_id}`) : undefined}
         // sin frases: las cifras en baldosas, las acciones con icono y la explicación en «Cómo funciona»
-        subtitle={picked ? (picked.transferable ? (picked.locked_next ? t('player.lockedClause') : undefined)
+        subtitle={picked ? (picked.transferable ? (picked.locked ? t('player.lockedClause') : undefined)
           : t('player.pendingTransfer')) : undefined}
         // la gráfica del valor, en el hueco libre sobre la hoja
         above={picked && chart ? (
@@ -79,14 +79,15 @@ export default function Jugador() {
             <StatTile label={t('rider.marketValue')} value={moneyShort(picked.market_value)} icon="trending-up-outline"
                       onPress={() => setChart((c) => !c)} open={chart} />
             <StatTile label={t('rider.clause')} value={moneyShort(picked.clause)}
-                      icon={picked.locked_next ? 'lock-closed-outline' : 'flash-outline'} />
+                      icon={picked.locked ? 'lock-closed-outline' : 'flash-outline'} />
             <StatTile wide label={t('rider.seasonPoints')} value={points(picked.season_points)} icon="podium-outline" />
           </StatTiles>
         ) : null}
         actions={picked?.transferable ? [
-          { icon: 'flash-outline' as const, kind: 'primary' as const, label: t('player.payClause', { amount: moneyShort(picked.clause) }),
+          // blindado: no se puede pagar su cláusula hasta que acabe la semana
+          ...(picked.locked ? [] : [{ icon: 'flash-outline' as const, kind: 'primary' as const, label: t('player.payClause', { amount: moneyShort(picked.clause) }),
             onPress: () => api.payClause(picked.ownership_id),
-            done: t(picked.locked_next ? 'toast.clausePaidLater' : 'toast.clausePaid', { name: picked.rider_name }) },
+            done: t('toast.clausePaid', { name: picked.rider_name }) }]),
           { icon: 'pricetag-outline' as const, label: t('player.makeOffer'),
             onPress: () => { const p = picked; setTimeout(() => setOffering(p), 350); } },
         ] : []}

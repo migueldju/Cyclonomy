@@ -36,6 +36,20 @@ class TeamTests(unittest.TestCase):
         self.assertEqual(riders[0]["birthdate"], dt.date(1998, 8, 5))
         self.assertEqual((riders[1]["given"], riders[1]["surname"], riders[1]["nationality"]), ("Mathieu", "Van Der Poel", "nl"))
 
+    def test_part_of_the_year(self):
+        row = ('<tr><td><a href=rider.asp?riderid=1>MARTINEZ Aitor</a></td><td>19/12/2008</td><td>-</td>'
+               '<td>Contract from 1/02</td></tr><tr><td><a href=rider.asp?riderid=2>JENSEN Chris</a></td>'
+               '<td>06/07/1989</td><td>Contract until 31/01</td></tr>'
+               '<tr><td><a href=rider.asp?riderid=3>PLAPP Lucas</a></td><td>25/12/2000</td><td>70</td></tr>')
+        riders = cq.parse_team(row)
+        self.assertEqual([r["note"] for r in riders], ["Contract from 1/02", "Contract until 31/01", None])
+
+        def ids(day):
+            return [r["cq_id"] for r in riders if cq.in_team(r, 2027, day)]
+        self.assertEqual(ids(dt.date(2026, 12, 28)), [2, 3])
+        self.assertEqual(ids(dt.date(2027, 1, 31)), [2, 3])
+        self.assertEqual(ids(dt.date(2027, 2, 1)), [1, 3])
+
 
 class CalendarTests(unittest.TestCase):
     def test_calendar_classes(self):

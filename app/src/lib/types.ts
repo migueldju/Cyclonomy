@@ -47,6 +47,9 @@ export interface League {
   market_size: number;
   market_hour: number;
   clauses_enabled: boolean;
+  clause_max_paid: number | null;      // clausulazos que puede pagar cada jugador a la semana; null = sin límite
+  clause_max_received: number | null;  // los que puede recibir; null = sin límite
+  clause_one_per_rival: boolean;       // como mucho uno por semana al mismo jugador
   payout_mode: PayoutMode;
   payout_per_point: number;
   payout_by_position: number[];    // premios de la semana por puesto: [1.º, 2.º, …]; vacío = sin premios
@@ -87,7 +90,7 @@ export interface RosterRow {
   price_paid: number;
   clause: number;
   clause_base: number;       // base de la cláusula: lo pagado o, si es mayor, el valor de mercado
-  locked: boolean;           // blindado esta semana: si pagan su cláusula, llega una semana más tarde
+  locked: boolean;           // blindado esta semana: no se puede pagar su cláusula
   locked_next: boolean;      // blindado la semana que viene
   lock_cost: number;         // lo que cuesta blindarlo (8 % de su valor)
   season_points: number;

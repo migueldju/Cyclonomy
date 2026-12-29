@@ -15,11 +15,14 @@ import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { money } from '@/lib/format';
+import { money, points } from '@/lib/format';
 import { shareInvite } from '@/lib/invite';
 import { resetTo } from '@/lib/nav';
 import type { League, LeagueMember, LeagueMove } from '@/lib/types';
 import { colors, space } from '@/theme';
+
+/** Lo que se está dando o quitando, y a quién */
+type Giving = { who: LeagueMember | 'all'; what: 'money' | 'points'; take?: boolean };
 
 /** Gestión de la liga (solo administradores): jugadores, dinero, parámetros, invitación, traspasos y borrado */
 export default function Gestion() {
@@ -30,7 +33,7 @@ export default function Gestion() {
   const members = useLoader(() => api.adminMembers(id), [id], on);
   const moves = useLoader(() => api.moves(id, null, 200), [id], on);
   const [member, setMember] = useState<LeagueMember | null>(null);       // menú de un jugador
-  const [paying, setPaying] = useState<LeagueMember | 'all' | null>(null);
+  const [giving, setGiving] = useState<Giving | null>(null);
   const [kicking, setKicking] = useState<LeagueMember | null>(null);
   const [undoing, setUndoing] = useState<LeagueMove | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -54,7 +57,7 @@ export default function Gestion() {
       <ErrorText error={league.error ?? members.error ?? moves.error} />
 
       <Section title={t('manage.players')}
-               action={<Button small kind="secondary" label={t('manage.giveAll')} onPress={() => setPaying('all')} />}>
+               action={<Button small kind="secondary" label={t('manage.giveAll')} onPress={() => setGiving({ who: 'all', what: 'money' })} />}>
         {(members.data ?? []).map((m, i, all) => (
           <Row key={m.member_id} last={i === all.length - 1} onPress={() => setMember(m)}>
             <View style={{ flex: 1 }}>
@@ -126,14 +129,24 @@ export default function Gestion() {
       <ActionSheet visible={!!member} onClose={() => setMember(null)} title={member?.team_name ?? ''}
                    actions={member ? memberActions(member) : []} />
 
-      <AmountSheet visible={!!paying} onClose={() => setPaying(null)} quick={false} min={1} initial={1000000}
-                   title={paying === 'all' ? t('manage.giveAll') : t('manage.giveMoney')}
-                   subtitle={paying === 'all' ? t('manage.giveAllHint') : paying?.team_name}
-                   confirmLabel={paying === 'all' ? t('manage.giveAll') : t('manage.giveMoney')}
-                   onConfirm={(amount) => api.adminGiveMoney(id, paying === 'all'
-                     ? (members.data ?? []).map((m) => m.member_id) : paying ? [paying.member_id] : [], amount)}
-                   done={(amount) => paying === 'all' ? t('manage.moneySentAll', { amount: money(amount) })
-                     : t('manage.moneySent', { amount: money(amount), team: paying?.team_name ?? '' })}
+      <AmountSheet visible={!!giving} onClose={() => setGiving(null)} quick={false}
+                   unit={giving?.what === 'points' ? t('fmt.points', { n: '' }).trim() : undefined}
+                   initial={giving?.what === 'points' ? 100 : 1000000}
+                   title={giveLabel(giving)} confirmLabel={giveLabel(giving)}
+                   subtitle={!giving ? undefined : giving.who === 'all' ? t('manage.giveAllHint')
+                     : giving.what === 'points' ? `${giving.who.team_name} · ${t('manage.pointsHint')}` : giving.who.team_name}
+                   onConfirm={async (n) => {
+                     if (!giving) return;
+                     const amount = giving.take ? -n : n;
+                     if (giving.who === 'all') await api.adminGiveMoney(id, (members.data ?? []).map((m) => m.member_id), amount);
+                     else if (giving.what === 'money') await api.adminGiveMoney(id, [giving.who.member_id], amount);
+                     else await api.adminGivePoints(id, giving.who.member_id, amount);
+                   }}
+                   done={(n) => {
+                     const amount = giving?.what === 'points' ? points(n) : money(n);
+                     if (!giving || giving.who === 'all') return t('manage.moneySentAll', { amount });
+                     return t(giving.take ? 'manage.taken' : 'manage.moneySent', { amount, team: giving.who.team_name });
+                   }}
                    onDone={reload} />
 
       <ActionSheet visible={!!kicking} onClose={() => setKicking(null)} title={kicking?.team_name ?? ''} subtitle={t('manage.kickHint')}
@@ -159,7 +172,16 @@ export default function Gestion() {
   function memberActions(m: LeagueMember): SheetAction[] {
     // se abre otra hoja al cerrarse esta: en el iPhone no pueden estar las dos a la vez
     const next = (open: () => void) => () => { setTimeout(open, 350); };
-    const list: SheetAction[] = [{ label: t('manage.giveMoney'), icon: 'cash-outline', onPress: next(() => setPaying(m)) }];
+    const give = (icon: SheetAction['icon'], g: Omit<Giving, 'who'>): SheetAction => {
+      const giving_ = { ...g, who: m };
+      return { label: giveLabel(giving_), icon, onPress: next(() => setGiving(giving_)) };
+    };
+    const list: SheetAction[] = [
+      give('cash-outline', { what: 'money' }),
+      give('remove-circle-outline', { what: 'money', take: true }),
+      give('add-circle-outline', { what: 'points' }),
+      give('remove-circle-outline', { what: 'points', take: true }),
+    ];
     if (!m.is_admin) {
       list.push({ label: t('manage.makeAdmin'), icon: 'shield-checkmark-outline', detail: t('manage.makeAdminHint'),
                   done: t('manage.adminAdded', { team: m.team_name }),
@@ -174,6 +196,12 @@ export default function Gestion() {
     }
     return list;
   }
+}
+
+function giveLabel(g: Giving | null): string {
+  if (!g || g.who === 'all') return t('manage.giveAll');
+  if (g.what === 'money') return t(g.take ? 'manage.takeMoney' : 'manage.giveMoney');
+  return t(g.take ? 'manage.takePoints' : 'manage.givePoints');
 }
 
 /** Borrar la liga pide escribir la palabra de confirmación, como al eliminar la cuenta */
@@ -202,10 +230,14 @@ function DeleteSheet({ visible, onClose, onDelete }: { visible: boolean; onClose
   );
 }
 
-function pick({ max_riders, calendar_depth, market_size, market_hour, clauses_enabled, payout_by_position, catch_up_enabled }: Pick<League,
-  'max_riders' | 'calendar_depth' | 'market_size' | 'market_hour' | 'clauses_enabled' | 'payout_by_position' | 'catch_up_enabled'>) {
+function pick({ max_riders, calendar_depth, market_size, market_hour, clauses_enabled, clause_max_paid, clause_max_received,
+  clause_one_per_rival, payout_by_position, catch_up_enabled }: Pick<League,
+  'max_riders' | 'calendar_depth' | 'market_size' | 'market_hour' | 'clauses_enabled' | 'clause_max_paid' | 'clause_max_received' |
+  'clause_one_per_rival' | 'payout_by_position' | 'catch_up_enabled'>) {
   return {
     max_riders, calendar_depth, market_size, market_hour, clauses_enabled,
+    clause_max_paid: clause_max_paid ?? null, clause_max_received: clause_max_received ?? null,
+    clause_one_per_rival: clause_one_per_rival ?? false,
     payout_by_position: payout_by_position ?? [], catch_up_enabled: catch_up_enabled ?? false,
   };
 }

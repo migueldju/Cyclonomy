@@ -36,6 +36,8 @@ export const api = {
     rpc<void>('admin_set_admin', { p_league: leagueId, p_member: memberId, p_admin: admin }),
   adminGiveMoney: (leagueId: string, memberIds: string[], amount: number) =>
     rpc<number>('admin_give_money', { p_league: leagueId, p_members: memberIds, p_amount: amount }),
+  adminGivePoints: (leagueId: string, memberId: string, points: number) =>
+    rpc<void>('admin_give_points', { p_league: leagueId, p_member: memberId, p_points: points }),
   adminUndoMove: (leagueId: string, moveId: number) => rpc<void>('admin_undo_move', { p_league: leagueId, p_move: moveId }),
   adminKickMember: (leagueId: string, memberId: string) =>
     rpc<void>('admin_kick_member', { p_league: leagueId, p_member: memberId }),
