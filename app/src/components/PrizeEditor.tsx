@@ -1,7 +1,8 @@
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import { money, ordinal, parseAmount } from '../lib/format';
 import { colors, fonts, radius, space, themed, type } from '../theme';
+import { AmountField } from './AmountField';
 import { Button } from './Button';
 import { InfoButton } from './Info';
 import { Toggle } from './Inputs';
@@ -23,12 +24,11 @@ export function PrizeEditor({ value, onChange }: { value: number[]; onChange: (v
           {value.map((v, i) => (
             <View key={i} style={styles.line}>
               <Txt variant="number" style={styles.place}>{ordinal(i + 1)}</Txt>
-              <View style={styles.amountBox}>
-                <TextInput value={v ? money(v).replace(/\s*€\s*/, '') : ''} placeholder="0" placeholderTextColor={colors.inkSoft}
+              <AmountField box={styles.amountBox} value={v ? money(v).replace(/\s*€\s*/, '') : ''}
                            onChangeText={(x) => onChange(value.map((o, j) => (j === i ? Math.min(MAX_PRIZE, parseAmount(x) ?? 0) : o)))}
-                           keyboardType="number-pad" style={styles.amount} accessibilityLabel={`${t('settings.prizes')}: ${ordinal(i + 1)}`} />
+                           style={styles.amount} accessibilityLabel={`${t('settings.prizes')}: ${ordinal(i + 1)}`}>
                 <Txt variant="small">€</Txt>
-              </View>
+              </AmountField>
             </View>
           ))}
           <View style={styles.actions}>
@@ -51,7 +51,7 @@ const styles = themed(() => StyleSheet.create({
   place: { width: 44 },
   amountBox: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: colors.paper, borderRadius: radius.m,
-    borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.m,
+    borderColor: colors.line, paddingHorizontal: space.m,
   },
   amount: { flex: 1, minWidth: 0, paddingVertical: 9, fontFamily: fonts.bodyBold, fontSize: type.body, color: colors.ink },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xs },

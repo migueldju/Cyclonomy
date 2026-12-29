@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import { money, parseAmount } from '../lib/format';
 import { useWide } from '../lib/layout';
 import { colors, fonts, space, themed, type } from '../theme';
+import { AmountField } from './AmountField';
 import { Button } from './Button';
 import { showToast } from './Toast';
 import { ErrorText } from './Section';
@@ -136,9 +137,10 @@ export function ActionSheet({ visible, onClose, title, subtitle, actions, onDone
 }
 
 /** Pide una cantidad en euros (pujas y ofertas) */
-export function AmountSheet({ visible, onClose, title, subtitle, chips, min, initial, confirmLabel, onConfirm, onDone, done, quick = true, onTitlePress }: {
+export function AmountSheet({ visible, onClose, title, subtitle, chips, min, initial, confirmLabel, onConfirm, onDone, done, quick = true, unit = '€', onTitlePress }: {
   onTitlePress?: () => void;  // ver Sheet
   quick?: boolean;            // atajos +5 %, +10 % y +25 %
+  unit?: string;              // lo que va detrás de la cantidad (puntos en vez de euros)
   visible: boolean; onClose: () => void; title: string; subtitle?: string; min?: number; initial?: number;
   /** datos cortos con icono (equipo, cierre…), en vez de una frase */
   chips?: { icon: ComponentProps<typeof Ionicons>['name']; text: string }[];
@@ -184,18 +186,10 @@ export function AmountSheet({ visible, onClose, title, subtitle, chips, min, ini
           ))}
         </View>
       ) : null}
-      <View style={styles.amountBox}>
-        <TextInput
-          value={amount != null ? money(amount).replace(/\s*€/, '') : ''}
-          onChangeText={setText}
-          keyboardType="number-pad"
-          style={styles.amount}
-          accessibilityLabel={t('sheet.amountLabel')}
-          placeholder="0"
-          placeholderTextColor={colors.inkSoft}
-        />
-        <Txt style={styles.euro}>€</Txt>
-      </View>
+      <AmountField box={styles.amountBox} value={amount != null ? money(amount).replace(/\s*€/, '') : ''} onChangeText={setText}
+                   style={styles.amount} accessibilityLabel={t('sheet.amountLabel')}>
+        <Txt style={styles.euro}>{unit}</Txt>
+      </AmountField>
       {min != null ? (
         <Txt variant="small" style={[{ textAlign: 'center', marginBottom: space.m }, amount != null && amount < min && { color: colors.red }]}>
           {t('sheet.minimum', { amount: money(min) })}
@@ -210,7 +204,7 @@ export function AmountSheet({ visible, onClose, title, subtitle, chips, min, ini
         ))}
       </View> : null}
       <ErrorText error={error} />
-      <Button label={confirmLabel} onPress={confirm} busy={busy} disabled={amount == null || (min != null && amount < min)} />
+      <Button label={confirmLabel} onPress={confirm} busy={busy} disabled={!amount || (min != null && amount < min)} />
       <Button label={t('common.cancel')} kind="quiet" onPress={onClose} style={{ marginTop: space.s }} />
     </Sheet>
   );

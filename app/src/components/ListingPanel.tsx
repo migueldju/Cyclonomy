@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import { api } from '../lib/api';
 import { countdown, dateTime, money, moneyShort, parseAmount } from '../lib/format';
 import type { MarketRow } from '../lib/types';
 import { colors, fonts, space, themed, type } from '../theme';
+import { AmountField } from './AmountField';
 import { Button } from './Button';
 import { ErrorText } from './Section';
 import { showToast } from './Toast';
@@ -83,12 +84,10 @@ export function ListingPanel({ r, last, onDone, onClose }: {
         </>
       ) : (
         <View style={styles.actions}>
-          <View style={styles.amountBox}>
-            <TextInput value={amount != null ? money(amount).replace(/\s*€\s*/, '') : ''} onChangeText={setText} onSubmitEditing={bid}
-                       keyboardType="number-pad" style={styles.amount} accessibilityLabel={t('sheet.amountLabel')}
-                       placeholder="0" placeholderTextColor={colors.inkSoft} />
+          <AmountField box={styles.amountBox} value={amount != null ? money(amount).replace(/\s*€\s*/, '') : ''} onChangeText={setText} onSubmitEditing={bid}
+                       style={styles.amount} accessibilityLabel={t('sheet.amountLabel')}>
             <Txt style={styles.euro}>€</Txt>
-          </View>
+          </AmountField>
           <Button label={r.my_bid ? t('market.changeBid') : t('market.bid')} onPress={bid} style={styles.grow}
                   busy={busy === 'bid'} disabled={low || (!!busy && busy !== 'bid')} />
           {r.my_bid ? (

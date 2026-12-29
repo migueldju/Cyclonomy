@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { Features, HowItWorks } from '@/components/GameIntro';
+import { HowItWorks } from '@/components/GameIntro';
 import { LanguageButton } from '@/components/LanguagePicker';
 import { Manual } from '@/components/Manual';
 import { Txt } from '@/components/Txt';
@@ -12,7 +12,7 @@ import { colors, fonts, space, themed, UCI_RAINBOW } from '@/theme';
 
 const MAX = 1120;
 
-/** «Cómo funciona»: los pasos del juego y lo que ofrece. Se abre desde la portada; se puede ver sin sesión. */
+/** «Cómo funciona»: los pasos del juego y el manual. Se abre desde la portada; se puede ver sin sesión. */
 export default function How() {
   const { width } = useWindowDimensions();
   const { session } = useAuth();
@@ -33,7 +33,7 @@ export default function How() {
         </View>
         <View style={[styles.inner, { paddingTop: space.xl }]}>
           <Txt style={[styles.title, !wide && styles.titleNarrow]}>{t('landing.howTitle')}</Txt>
-          <Txt style={styles.subtitle}>{t('landing.subtitle')}</Txt>
+          <Txt style={styles.subtitle}>{t('landing.howSub')}</Txt>
         </View>
       </View>
       {/* franja con el arcoíris de la UCI, como en la portada */}
@@ -43,11 +43,6 @@ export default function How() {
 
       <View style={[styles.inner, styles.block]}>
         <HowItWorks columns={columns} />
-      </View>
-
-      <View style={[styles.inner, styles.block]}>
-        <Txt variant="hero" style={styles.blockTitle}>{t('landing.featTitle')}</Txt>
-        <Features columns={wide ? 2 : 1} />
       </View>
 
       {/* el manual completo, por secciones desplegables */}
@@ -60,7 +55,7 @@ export default function How() {
       {session ? null : (
         <View style={[styles.inner, styles.block]}>
           <View style={[styles.band, wide && styles.bandWide]}>
-            <Txt style={styles.bandTitle}>{t('landing.title')}</Txt>
+            <Txt style={styles.bandTitle}>{t('landing.howCta')}</Txt>
             <Button kind="dark" label={t('landing.cta')} onPress={() => router.push('/signup')} />
           </View>
         </View>

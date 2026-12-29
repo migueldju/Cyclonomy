@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { CountryPicker } from '@/components/CountryPicker';
-import { Features, HowItWorks } from '@/components/GameIntro';
+import { HowItWorks } from '@/components/GameIntro';
 import { HeroCard } from '@/components/Hero';
 import { Input } from '@/components/Inputs';
 import { Screen } from '@/components/Screen';
@@ -117,11 +117,9 @@ export default function Unirse() {
       </View>
 
       {/* en qué consiste el juego, para quien llega sin conocerlo */}
-      <Txt style={styles.intro}>{t('landing.subtitle')}</Txt>
+      <Txt style={styles.intro}>{t('landing.howSub')}</Txt>
       <Txt variant="title" style={styles.blockTitle}>{t('landing.howTitle')}</Txt>
       <HowItWorks columns={columns} />
-      <Txt variant="title" style={styles.blockTitle}>{t('landing.featTitle')}</Txt>
-      <Features columns={columns >= 2 ? 2 : 1} />
       <View style={{ height: space.xxl }} />
     </Screen>
   );

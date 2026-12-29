@@ -12,10 +12,10 @@ import { Sheet } from './Modal';
 import { ErrorText } from './Section';
 import { Txt } from './Txt';
 
-/** 'YYYY-MM-DD' del lunes siguiente a hoy (fecha del juego) más `weeks` semanas */
-function nextMonday(weeks = 0): string {
+/** 'YYYY-MM-DD' del lunes siguiente a hoy (fecha del juego) */
+function nextMonday(): string {
   const d = new Date(`${todayISO()}T12:00:00`);
-  d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + weeks * 7);
+  d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -33,7 +33,6 @@ export function LockSheet({ row, available, visible, onClose, onDone }: {
   const sunday = new Date(`${from}T12:00:00`);
   sunday.setDate(sunday.getDate() + 6);
   const to = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
-  const after = nextMonday(1);
   const short = available != null && available < row.lock_cost;
 
   async function confirm() {
@@ -58,8 +57,9 @@ export function LockSheet({ row, available, visible, onClose, onDone }: {
         <Ionicons name="lock-closed" size={20} color={colors.ink} />
         <Txt variant="lead">{t('lock.week', { from: dayMonth(from), to: dayMonth(to) })}</Txt>
       </View>
-      <Txt style={{ marginBottom: space.s }}>{t('lock.explain', { name: row.rider_name, after: dayMonth(after) })}</Txt>
-      <Txt variant="small" style={{ marginBottom: space.l }}>{t('lock.money')}</Txt>
+      <Txt style={{ marginBottom: space.s }}>{t('lock.explain', { name: row.rider_name })}</Txt>
+      {/* si ya está blindado esta semana, renovarlo lo protege sin huecos */}
+      {row.locked ? null : <Txt variant="small" style={{ marginBottom: space.l }}>{t('lock.before', { from: dayMonth(from) })}</Txt>}
       {short ? <Txt style={{ color: colors.red, marginBottom: space.s }}>{t('lock.noMoney')}</Txt> : null}
       <ErrorText error={error} />
       <Button label={t('lock.confirm', { amount: money(row.lock_cost) })} onPress={confirm} busy={busy} disabled={short} />
