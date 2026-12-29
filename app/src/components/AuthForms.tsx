@@ -9,6 +9,7 @@ import { Divider } from './AuthCard';
 import { PasswordInput } from './AuthInputs';
 import { Button } from './Button';
 import { Input } from './Inputs';
+import { LegalLinks } from './LegalLinks';
 import { ErrorText } from './Section';
 import { Txt } from './Txt';
 
@@ -49,6 +50,9 @@ export function LoginForm() {
       <Button label={t('login.signIn')} onPress={withEmail} busy={busy === 'email'} disabled={!email || !password} />
       <Divider />
       <Button label={t('login.google')} kind="secondary" leftIcon="logo-google" onPress={withGoogle} busy={busy === 'google'} />
+      {/* entrar con Google por primera vez también crea la cuenta */}
+      <Txt variant="small" style={{ marginTop: space.l, marginBottom: space.s }}>{t('legal.accept')}</Txt>
+      <LegalLinks />
     </>
   );
 }
@@ -96,6 +100,8 @@ export function SignupForm() {
               disabled={!name.trim() || !email.includes('@') || !password} />
       <Divider />
       <Button label={t('login.google')} kind="secondary" leftIcon="logo-google" onPress={withGoogle} busy={busy === 'google'} />
+      <Txt variant="small" style={{ marginTop: space.l, marginBottom: space.s }}>{t('legal.accept')}</Txt>
+      <LegalLinks />
     </>
   );
 }

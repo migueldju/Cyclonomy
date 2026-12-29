@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
-import { useWide } from '../lib/layout';
+import { useNarrow, useWide } from '../lib/layout';
 import { cardShadow, colors, fonts, space, themed, type } from '../theme';
 import { Txt } from './Txt';
 
@@ -21,15 +21,18 @@ export function StatTile({ label, value, color, icon, wide, onPress, open }: {
   /** baldosa que despliega algo al tocarla (`open`: si está desplegado) */
   onPress?: () => void; open?: boolean;
 }) {
+  // en los móviles estrechos, las cifras largas («en 15 h 47 min») van más pequeñas y sin icono
+  const tight = useNarrow() && !wide && value.length > 10;
   const body = (
     <>
       <View style={styles.tileValue}>
-        <Txt variant="small" numberOfLines={2} style={{ flex: 1 }}>{label}</Txt>
+        <Txt variant="small" numberOfLines={3} style={{ flex: 1 }}>{label}</Txt>
         {onPress ? <Ionicons name={open ? 'eye-off-outline' : 'eye-outline'} size={17} color={colors.ink} /> : null}
       </View>
       <View style={styles.tileValue}>
-        {icon ? <Ionicons name={icon} size={17} color={color ?? colors.ink} /> : null}
-        <Txt variant="title" numberOfLines={1} style={[{ flexShrink: 1 }, color ? { color } : null]}>{value}</Txt>
+        {icon && !tight ? <Ionicons name={icon} size={17} color={color ?? colors.ink} /> : null}
+        <Txt variant="title" numberOfLines={tight ? 2 : 1}
+             style={[{ flexShrink: 1 }, tight && { fontSize: 19, lineHeight: 24, letterSpacing: 0.2 }, color ? { color } : null]}>{value}</Txt>
       </View>
     </>
   );

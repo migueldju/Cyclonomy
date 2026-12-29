@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
-import { useWide } from '../lib/layout';
+import { useNarrow, useWide } from '../lib/layout';
 import { cardShadow, colors, radius, space, themed } from '../theme';
 import { Txt } from './Txt';
 
@@ -62,7 +62,8 @@ export function ListSection<T>({ title, action, style, items, render, empty, min
 export function Row({ children, onPress, last, highlight }: {
   children: ReactNode; onPress?: () => void; last?: boolean; highlight?: boolean;      // highlight: la fila propia
 }) {
-  const content = <View style={[styles.row, !last && styles.rowLine, highlight && styles.rowMine]}>{children}</View>;
+  const narrow = useNarrow();
+  const content = <View style={[styles.row, narrow && { gap: space.s }, !last && styles.rowLine, highlight && styles.rowMine]}>{children}</View>;
   return onPress ? (
     <Pressable onPress={onPress} style={({ pressed }) => pressed && { backgroundColor: colors.road }}>
       {content}
@@ -82,7 +83,7 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
 const styles = themed(() => StyleSheet.create({
   section: { marginTop: space.xl },
   head: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: space.l + 4, marginBottom: space.s,
   },
   // en el ordenador, el botón de la cabecera a plomo con los de las filas (margen de la tarjeta + el de la fila)

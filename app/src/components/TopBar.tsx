@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLeague } from '../context/LeagueContext';
 import { t } from '../i18n';
 import { moneyShort } from '../lib/format';
-import { useWide } from '../lib/layout';
+import { useNarrow, useWide } from '../lib/layout';
 import { colors, fonts, space, themed, type } from '../theme';
 import { PositionJersey } from './PositionJersey';
 import { UserAvatar } from './UserAvatar';
@@ -16,6 +16,7 @@ export function TopBar({ back }: { back?: boolean }) {
   const insets = useSafeAreaInsets();
   const { me } = useLeague();
   const wide = useWide();
+  const narrow = useNarrow();
 
   // en la web de escritorio el equipo, el puesto y el dinero van en el menú lateral: aquí queda solo «volver»
   if (wide) {
@@ -32,8 +33,8 @@ export function TopBar({ back }: { back?: boolean }) {
 
   return (
     <View style={styles.wrap}>
-    <View style={[styles.bar, { paddingTop: insets.top + space.s }]}>
-      <View style={styles.left}>
+    <View style={[styles.bar, { paddingTop: insets.top + space.s }, narrow && { gap: space.s }]}>
+      <View style={[styles.left, narrow && { minWidth: 0 }]}>
         {back ? (
           <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={10}>
             <Ionicons name="chevron-back" size={22} color={colors.onDark} />
@@ -44,7 +45,8 @@ export function TopBar({ back }: { back?: boolean }) {
         </Pressable>
       </View>
 
-      <Txt numberOfLines={1} style={styles.team}>{me?.team_name ?? ''}</Txt>
+      {/* en los móviles estrechos, los nombres largos van algo más pequeños para que quepan */}
+      <Txt numberOfLines={1} style={[styles.team, narrow && (me?.team_name.length ?? 0) > 13 && { fontSize: 17, letterSpacing: 0.4 }]}>{me?.team_name ?? ''}</Txt>
 
       <View style={styles.right}>
         <PositionJersey position={me?.position} size={28} />

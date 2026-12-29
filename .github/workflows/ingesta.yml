@@ -51,3 +51,13 @@ jobs:
             calendar) python -m ingest cq-calendar --write ;;
             *)        python -m ingest tick ;;
           esac
+      # si falla algo antes de llegar al programa (p. ej., la instalación), él no puede avisar. Solo en las ejecuciones
+      # con horario fijo (tres al día): las que lanza Supabase se repiten cada pocos minutos
+      - name: Avisar del fallo
+        if: failure() && github.event_name == 'schedule'
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+        run: |
+          [ -z "$ALERT_WEBHOOK" ] && exit 0
+          msg="La carga de datos ha fallado: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          curl -sS -H "Content-Type: application/json" -d "{\"text\":\"$msg\",\"content\":\"$msg\"}" "$ALERT_WEBHOOK"

@@ -24,6 +24,12 @@
   for = "/*"
   [headers.values]
     Link = "<https://yjevkuhcrrumtwaonrqv.supabase.co>; rel=preconnect"
+    # solo se ejecuta código propio y solo se habla con Supabase; las imágenes: banderas, fotos de perfil y las propias
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://yjevkuhcrrumtwaonrqv.supabase.co https://flagcdn.com https://*.googleusercontent.com; connect-src 'self' blob: data: https://yjevkuhcrrumtwaonrqv.supabase.co wss://yjevkuhcrrumtwaonrqv.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
 
 # Cualquier ruta (/join/CÓDIGO, /auth/callback…) la resuelve la app
 [[redirects]]

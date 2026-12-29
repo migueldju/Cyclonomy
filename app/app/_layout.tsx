@@ -1,10 +1,3 @@
-// Fira Sans: la «l» lleva cola y no se confunde con la «i». Solo se importan los pesos que se usan.
-import { FiraSans_400Regular } from '@expo-google-fonts/fira-sans/400Regular';
-import { FiraSans_500Medium } from '@expo-google-fonts/fira-sans/500Medium';
-import { FiraSans_600SemiBold } from '@expo-google-fonts/fira-sans/600SemiBold';
-import { FiraSansCondensed_600SemiBold } from '@expo-google-fonts/fira-sans-condensed/600SemiBold';
-import { FiraSansCondensed_700Bold } from '@expo-google-fonts/fira-sans-condensed/700Bold';
-import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
 import { useFonts } from 'expo-font';
 import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -20,6 +13,7 @@ import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { LeagueProvider, useLeague } from '@/context/LeagueContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { I18nProvider } from '@/i18n';
+import { appFonts } from '@/lib/fonts';
 import { MAX_WIDTH, useWide } from '@/lib/layout';
 import { resetTo } from '@/lib/nav';
 import { colors, space, themed } from '@/theme';
@@ -29,9 +23,9 @@ SplashScreen.preventAutoHideAsync();
 SystemUI.setBackgroundColorAsync(colors.asphalt).catch(() => {});
 
 const AUTH_SCREENS = ['welcome', 'login', 'signup', 'reset-password', 'auth'];
-const NO_LEAGUE_SCREENS = ['leagues', 'league', 'join', 'unirse', 'profile', 'security', 'admin', 'how', 'loads'];
+const NO_LEAGUE_SCREENS = ['leagues', 'league', 'join', 'unirse', 'profile', 'security', 'admin', 'how', 'loads', 'privacy', 'terms'];
 // se pueden ver sin sesión (y también con ella)
-const PUBLIC_SCREENS = ['join', 'unirse', 'how'];
+const PUBLIC_SCREENS = ['join', 'unirse', 'how', 'privacy', 'terms'];
 
 export default function RootLayout() {
   return <ThemeProvider>{(scheme) => <Root scheme={scheme} />}</ThemeProvider>;
@@ -39,8 +33,7 @@ export default function RootLayout() {
 
 function Root({ scheme }: { scheme: string }) {
   const [fontsLoaded] = useFonts({
-    FiraSans_400Regular, FiraSans_500Medium, FiraSans_600SemiBold, FiraSansCondensed_600SemiBold, FiraSansCondensed_700Bold,
-    BebasNeue_400Regular,
+    ...appFonts,
     // todos los caracteres como puntos: oculta la contraseña en Android sin el destello de la última letra
     PasswordDisc: require('../assets/fonts/password-disc.ttf'),
   });

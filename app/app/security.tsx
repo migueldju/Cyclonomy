@@ -83,6 +83,12 @@ export default function Seguridad() {
   });
 
   const deleteAccount = () => run(async () => {
+    // las fotos subidas, antes que la cuenta (después ya no hay permiso para borrarlas)
+    if (user) {
+      const files = supabase.storage.from('avatars');
+      const { data } = await files.list(user.id, { limit: 1000 });
+      if (data?.length) check((await files.remove(data.map((f) => `${user.id}/${f.name}`))).error);
+    }
     await api.deleteAccount();
     showToast(t('account.deleted'));
     await selectLeague(null);

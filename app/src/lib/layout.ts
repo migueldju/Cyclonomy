@@ -12,6 +12,12 @@ export function useWide() {
   return Platform.OS === 'web' && width >= WIDE_FROM;
 }
 
+/** Móvil estrecho: en las filas de ciclistas no cabe el nombre completo */
+export const useNarrow = () => useWindowDimensions().width < 430;
+
+/** Los móviles más pequeños (320 px) */
+export const useTiny = () => useWindowDimensions().width < 350;
+
 /** Hueco libre a la derecha del contenido, para anuncios: caben los formatos de 300 px de ancho, con su margen */
 export const AD_SPACE = 320;
 const AD_FROM = 1200;           // con la ventana más estrecha no se reserva: el contenido quedaría apretado

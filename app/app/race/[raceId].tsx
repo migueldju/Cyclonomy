@@ -6,6 +6,7 @@ import { HeroCard } from '@/components/Hero';
 import { InfoButton } from '@/components/Info';
 import { Button } from '@/components/Button';
 import { Flag } from '@/components/Flag';
+import { RiderName } from '@/components/RiderName';
 import { Screen } from '@/components/Screen';
 import { Empty, ErrorText, ListSection } from '@/components/Section';
 import { StatusDot } from '@/components/StatusDot';
@@ -106,7 +107,7 @@ export default function Inscripcion() {
               <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? colors.ink : colors.line} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                  <Txt variant="lead" numberOfLines={1} style={{ flexShrink: 1 }}>{r.name}</Txt>
+                  <RiderName name={r.name} />
                   <StatusDot status={r.status} />
                 </View>
                 <Txt variant="small">
