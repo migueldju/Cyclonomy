@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { HeroCard, StatTile, StatTiles } from '@/components/Hero';
 import { InfoButton } from '@/components/Info';
 import { Flag } from '@/components/Flag';
@@ -16,13 +16,14 @@ import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
 import { money, moneyShort, ordinal, points } from '@/lib/format';
+import { LEGAL } from '@/lib/links';
 import type { RosterRow } from '@/lib/types';
 import { cardShadow, colors, space, themed } from '@/theme';
 
 /** Plantilla de otro jugador: desde aquí se hacen ofertas y se pagan cláusulas */
 export default function Jugador() {
   const { memberId } = useLocalSearchParams<{ memberId: string }>();
-  const { leagueId, refresh } = useLeague();
+  const { leagueId, me, refresh } = useLeague();
   const id = leagueId ?? '';
   const roster = useLoader(() => api.roster(id, memberId), [id, memberId], !!leagueId);
   const standings = useLoader(() => api.standings(id), [id], !!leagueId);
@@ -61,6 +62,13 @@ export default function Jugador() {
                     detail={t('squad.clause', { amount: moneyShort(r.clause) })} onPress={() => setPicked(r)} last={last} />
         )} />
       <ErrorText error={roster.error} />
+      {/* nombres y fotos los pone cada jugador: cualquiera puede avisar de los que incumplen las normas */}
+      {player && me && me.member_id !== memberId ? (
+        <Pressable accessibilityRole="link" hitSlop={8} style={styles.report}
+                   onPress={() => Linking.openURL(`mailto:${LEGAL.email}?subject=${encodeURIComponent(t('player.report'))}&body=${encodeURIComponent(`${player.team_name} (${memberId})\n\n`)}`)}>
+          <Txt variant="small" style={{ textDecorationLine: 'underline' }}>{t('player.report')}</Txt>
+        </Pressable>
+      ) : null}
 
       <ActionSheet
         visible={!!picked}
@@ -122,5 +130,6 @@ function ValueHistory({ leagueId, riderId }: { leagueId: string; riderId: number
 }
 
 const styles = themed(() => StyleSheet.create({
+  report: { alignSelf: 'center', marginTop: space.xl },
   chart: { minHeight: 150, backgroundColor: colors.paper, borderRadius: 20, overflow: 'hidden', ...cardShadow },
 }));

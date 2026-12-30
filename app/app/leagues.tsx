@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { CountryPicker } from '@/components/CountryPicker';
 import { Input } from '@/components/Inputs';
@@ -14,6 +14,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
+import { DISCORD_URL } from '@/lib/links';
 import { resetTo } from '@/lib/nav';
 import { colors, space } from '@/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,6 +87,15 @@ export default function Ligas() {
                   disabled={code.length < 6 || !team.trim() || !country} />
         </View>
       </Section>
+      {/* quien no tiene con quién jugar encuentra ligas en el Discord */}
+      {DISCORD_URL ? (
+        <Section title={t('discord.title')}>
+          <View style={{ padding: space.l, gap: space.m }}>
+            <Txt>{t('discord.text')}</Txt>
+            <Button kind="secondary" leftIcon="logo-discord" label={t('discord.join')} onPress={() => Linking.openURL(DISCORD_URL)} />
+          </View>
+        </Section>
+      ) : null}
       <View style={{ padding: space.l }}>
         <Button label={t('topbar.profile')} kind="quiet" onPress={() => router.push('/profile')} />
         <SignOutButton />

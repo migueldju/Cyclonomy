@@ -6,6 +6,7 @@ import { Chip, Chips } from '@/components/Chips';
 import { Dropdown, DropdownItem } from '@/components/Dropdown';
 import { Flag } from '@/components/Flag';
 import { RangeSlider } from '@/components/RangeSlider';
+import { RiderName } from '@/components/RiderName';
 import { RiderAvatar } from '@/components/RiderAvatar';
 import { SearchField } from '@/components/SearchField';
 import { BottomFill } from '@/components/Screen';
@@ -15,7 +16,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { useWide } from '@/lib/layout';
+import { useNarrow, useWide } from '@/lib/layout';
 import { moneyShort, percent, points } from '@/lib/format';
 import type { RankingRow } from '@/lib/types';
 import { cardShadow, colors, fonts, space, themed, type } from '@/theme';
@@ -186,21 +187,25 @@ export default function Ranking() {
 
 function RankRow({ r, sort, first, last }: { r: RankingRow & { rank: number }; sort: Sort; first: boolean; last: boolean }) {
   const wide = useWide();
+  const narrow = useNarrow();
   const growth = sort === 'growth';
   const owner = r.is_mine ? t('rider.yours') : r.owner_team ?? t('rider.free');
   return (
     <Pressable onPress={() => router.push(`/rider/${r.rider_id}`)} accessibilityRole="button"
-               style={({ pressed }) => [styles.row, first && styles.rowFirst, last && styles.rowLast,
+               style={({ pressed }) => [styles.row, narrow && { gap: space.s }, first && styles.rowFirst, last && styles.rowLast,
                                         pressed && { backgroundColor: colors.road }]}>
-      <Txt variant="number" style={[styles.rank, wide && { width: 36 }]}>{r.rank}</Txt>
+      <Txt variant="number" style={[styles.rank, wide && { width: 36 }, narrow && { width: 24 }]}>{r.rank}</Txt>
       <RiderAvatar url={r.photo_url} name={r.name} team={r.pro_team} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.nameLine}>
-          <Txt variant="lead" numberOfLines={1} style={{ flexShrink: 1 }}>{r.name}</Txt>
+          <RiderName name={r.name} />
           <Flag code={r.nationality} />
         </View>
         <Txt variant="small" numberOfLines={1}>
-          {r.pro_team ?? t('rider.noTeam')} · <Txt variant="small" style={r.is_mine ? styles.mine : undefined}>{owner}</Txt>
+          {/* en el móvil no cabe todo: primero el dueño, que es lo que cambia */}
+          {narrow ? null : `${r.pro_team ?? t('rider.noTeam')} · `}
+          <Txt variant="small" style={r.is_mine ? styles.mine : undefined}>{owner}</Txt>
+          {narrow ? ` · ${r.pro_team ?? t('rider.noTeam')}` : null}
         </Txt>
       </View>
       {/* al ordenar por crecimiento o por forma, el dato por el que se ordena */}
@@ -212,7 +217,7 @@ function RankRow({ r, sort, first, last }: { r: RankingRow & { rank: number }; s
           <Txt variant="small">{t('ranking.lastDays', { n: growth ? 7 : 15 })}</Txt>
         </View>
       ) : null}
-      <View style={{ alignItems: 'flex-end', minWidth: 90 }}>
+      <View style={{ alignItems: 'flex-end', minWidth: narrow ? 0 : 90 }}>
         <Txt variant="number">{points(r.season_points)}</Txt>
         <Txt variant="small">{moneyShort(r.market_value)}</Txt>
       </View>
@@ -242,7 +247,7 @@ const styles = themed(() => StyleSheet.create({
   arrow: {
     width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line,
   },
-  metric: { alignItems: 'flex-end', marginRight: space.l },
+  metric: { alignItems: 'flex-end', marginRight: space.s },
   rank: { width: 28, color: colors.inkSoft },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   valueHead: { flexDirection: 'row', justifyContent: 'space-between' },

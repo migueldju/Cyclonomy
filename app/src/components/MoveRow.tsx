@@ -9,7 +9,7 @@ import { RiderAvatar } from './RiderAvatar';
 import { Row } from './Section';
 import { Txt } from './Txt';
 
-/** Frase del movimiento, en una línea: quién fichó, compró, pagó la cláusula o vendió. */
+/** Frase del movimiento, en dos líneas como mucho: quién fichó, compró, pagó la cláusula o vendió. */
 export function moveText(m: LeagueMove): string {
   const p = { buyer: m.buyer_team ?? '—', seller: m.seller_team ?? '—', rider: shortName(m.rider_name) };
   switch (m.kind) {
@@ -35,7 +35,7 @@ export function MoveRow({ m, last, myId, action }: {
     <Row last={last} onPress={() => router.push(`/rider/${m.rider_id}`)}>
       <RiderAvatar name={m.rider_name} team={m.pro_team} size={36} />
       <View style={{ flex: 1 }}>
-        <Txt numberOfLines={1} style={[mine && { fontFamily: fonts.bodyBold }, m.voided && { textDecorationLine: 'line-through' }]}>{moveText(m)}</Txt>
+        <Txt numberOfLines={2} style={[mine && { fontFamily: fonts.bodyBold }, m.voided && { textDecorationLine: 'line-through' }]}>{moveText(m)}</Txt>
         {/* el dueño anterior (clausulazos y compras a otro jugador), a la derecha de la hora */}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Txt variant="small" numberOfLines={1} style={{ flex: 1 }}>

@@ -7,9 +7,10 @@ import { Button } from '@/components/Button';
 import { Pills } from '@/components/Hero';
 import { GameCarousel } from '@/components/GameCarousel';
 import { LanguageButton } from '@/components/LanguagePicker';
+import { LegalLinks } from '@/components/LegalLinks';
 import { Txt } from '@/components/Txt';
 import { t } from '@/i18n';
-import { cardShadow, colors, fonts, space, themed, UCI_RAINBOW } from '@/theme';
+import { cardShadow, colors, fonts, space, themed } from '@/theme';
 
 const MAX = 1120;
 type Panel = 'login' | 'signup';
@@ -65,7 +66,7 @@ export default function Welcome() {
       {/* portada, sobre asfalto */}
       <View style={styles.top}>
         <View style={[styles.inner, styles.nav]}>
-          <Image source={require('../assets/logo-horizontal.png')} style={styles.logo} resizeMode="contain"
+          <Image source={require('../assets/logo-horizontal.png')} style={[styles.logo, width < 400 && { width: Math.max(108, width - 222), height: 24 }]} resizeMode="contain"
                  tintColor={colors.onDark} accessibilityLabel="Cyclonomy" />
           <View style={styles.navButtons}>
             <LanguageButton />
@@ -99,10 +100,8 @@ export default function Welcome() {
           </View>
         </View>
       </View>
-      {/* franja con el arcoíris de la UCI */}
-      <View style={styles.stripes}>
-        {UCI_RAINBOW.map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}
-      </View>
+      <View style={styles.stripes} />
+      <View style={styles.legal}><LegalLinks dark /></View>
 
     </ScrollView>
 
@@ -163,5 +162,6 @@ const styles = themed(() => StyleSheet.create({
   ctas: { flexDirection: 'row', gap: space.m, marginTop: space.s },
   cta: { paddingHorizontal: space.xl },
   carousel: { flex: 1, minWidth: 0, overflow: 'hidden' },
-  stripes: { flexDirection: 'row', height: 8 },
+  stripes: { height: 8, backgroundColor: colors.jersey },
+  legal: { backgroundColor: colors.asphalt, paddingVertical: space.l },
 }));

@@ -4,7 +4,7 @@ import { type ColorValue, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TopBar } from '@/components/TopBar';
 import { t } from '@/i18n';
-import { useWide } from '@/lib/layout';
+import { useNarrow, useTiny, useWide } from '@/lib/layout';
 import { colors, fonts, themed } from '@/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -19,6 +19,8 @@ const icon = (name: IconName) => ({ color, focused }: { color: ColorValue; size:
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const wide = useWide();
+  const narrow = useNarrow();
+  const tiny = useTiny();
   return (
     <Tabs
       backBehavior="history"
@@ -31,7 +33,8 @@ export default function TabsLayout() {
         tabBarStyle: wide ? { display: 'none' } : { backgroundColor: colors.road, borderTopWidth: 0, elevation: 0, paddingTop: 8,
                        height: 66 + insets.bottom },   // caben la pastilla del icono y el nombre
         tabBarBackground: () => <View style={styles.bar} />,
-        tabBarLabelStyle: { fontFamily: fonts.bodyMedium, fontSize: 11, letterSpacing: 0.2, marginTop: 4 },
+        tabBarLabelStyle: { fontFamily: fonts.bodyMedium, fontSize: tiny ? 9 : narrow ? 10 : 11, letterSpacing: narrow ? 0 : 0.2, marginTop: 4, marginHorizontal: -4 },
+        tabBarItemStyle: { paddingHorizontal: 0 },
         sceneStyle: { backgroundColor: colors.road },
       }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: icon('home-outline') }} />

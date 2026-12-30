@@ -8,6 +8,7 @@ import { AvatarEditor } from '@/components/AvatarEditor';
 import { Button } from '@/components/Button';
 import { Input, Segmented } from '@/components/Inputs';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { LegalLinks } from '@/components/LegalLinks';
 import { PhotoCrop } from '@/components/PhotoCrop';
 import { Screen } from '@/components/Screen';
 import { Section } from '@/components/Section';
@@ -21,14 +22,10 @@ import { LANGUAGES, t, useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { decodeLook, defaultLook, encodeLook } from '@/lib/avatarLook';
 import { useWide } from '@/lib/layout';
+import { DISCORD_URL, SOCIAL } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { cardShadow, colors, space, themed } from '@/theme';
 
-// redes de Cyclonomy
-const SOCIAL = [
-  { icon: 'logo-instagram', name: 'Instagram', handle: '@cyclonomy', url: 'https://www.instagram.com/cyclonomy' },
-  { icon: 'logo-x', name: 'X', handle: '@cyclonomy_game', url: 'https://x.com/cyclonomy_game' },
-] as const;
 
 /** Fondo del logo de Instagram: su degradado (amarillo abajo a la izquierda → naranja → rosa → morado → azul) */
 function InstagramDisc() {
@@ -185,6 +182,9 @@ export default function Perfil() {
                 onPress={async () => { await selectLeague(null); await supabase.auth.signOut(); }} />
       </View>
 
+      {DISCORD_URL ? (
+        <Button leftIcon="logo-discord" label={t('discord.join')} onPress={() => Linking.openURL(DISCORD_URL)} style={{ marginTop: space.xl }} />
+      ) : null}
       <View style={styles.social}>
         {SOCIAL.map((n) => (
           <Pressable key={n.name} onPress={() => Linking.openURL(n.url)} accessibilityRole="link"
@@ -201,6 +201,7 @@ export default function Perfil() {
           </Pressable>
         ))}
       </View>
+      <View style={{ marginTop: space.xl }}><LegalLinks /></View>
     </Screen>
   );
 }

@@ -132,10 +132,10 @@ export function PointsTable({ kinds, corner = '#' }: { kinds: [string, number[]]
       {rows.length ? (
         <View style={styles.table}>
           <View style={{ width: LABEL_W }}>
-            <View style={[styles.cell, styles.head]}><Txt numberOfLines={1} style={[styles.headText, { color: colors.ink }]}>{corner}</Txt></View>
+            <View style={[styles.cell, styles.head]}><Txt numberOfLines={2} style={[styles.headText, { color: colors.ink, lineHeight: 14 }]}>{corner}</Txt></View>
             {rows.map(([kind], i) => (
               <View key={kind} style={[styles.cell, i % 2 === 1 && styles.zebra]}>
-                <Txt variant="small" numberOfLines={1} style={styles.rowLabel}>{kindLabel(kind)}</Txt>
+                <Txt variant="small" numberOfLines={2} style={styles.rowLabel}>{kindLabel(kind)}</Txt>
               </View>
             ))}
           </View>
@@ -228,7 +228,7 @@ const styles = themed(() => StyleSheet.create({
   head: { backgroundColor: colors.road },
   zebra: { backgroundColor: colors.zebra },
   headText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.inkSoft, textAlign: 'center' },
-  rowLabel: { fontFamily: fonts.bodyMedium, color: colors.ink },
+  rowLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 14, color: colors.ink },
   num: { width: CELL_W, height: 30, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
   daily: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },

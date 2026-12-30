@@ -8,6 +8,7 @@ import { PositionJersey } from '@/components/PositionJersey';
 import { MoveRow } from '@/components/MoveRow';
 import { Flag } from '@/components/Flag';
 import { CategoryBadge, ColorBar, MetaItem, MetaLine } from '@/components/Meta';
+import { RiderName } from '@/components/RiderName';
 import { RiderAvatar } from '@/components/RiderAvatar';
 import { Screen } from '@/components/Screen';
 import { Empty, ErrorText, Row, Section } from '@/components/Section';
@@ -127,7 +128,7 @@ export default function Inicio() {
             <RiderAvatar url={r.photo_url} name={r.name} team={r.pro_team} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                <Txt variant="lead" numberOfLines={1} style={{ flexShrink: 1 }}>{r.name}</Txt>
+                <RiderName name={r.name} />
                 <Flag code={r.nationality} />
               </View>
               <Txt variant="small" numberOfLines={1}>

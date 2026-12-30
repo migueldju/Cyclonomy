@@ -44,10 +44,46 @@ export function authErrorText(message: string): string {
   return message;
 }
 
+// Web: con el identificador de Google se entra directamente desde cyclonomy.app (Google muestra este dominio, no el de
+// Supabase). Hace falta que /auth/callback esté en las URI de redirección de ese cliente en Google Cloud.
+const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID;
+const GOOGLE_KEY = 'cyclonomy:google';
+
+// lo que trae Google tras la almohadilla se lee al arrancar y se quita de la dirección, para que no quede en el historial
+const googleReturn = Platform.OS === 'web' && typeof window !== 'undefined' && /[#&]state=/.test(window.location.hash)
+  ? new URLSearchParams(window.location.hash.slice(1)) : null;
+if (googleReturn) window.history.replaceState(null, '', window.location.pathname);
+
+const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+async function goToGoogle(clientId: string) {
+  const state = randomHex(), nonce = randomHex();
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+  const hashed = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  window.sessionStorage.setItem(GOOGLE_KEY, JSON.stringify({ state, nonce }));
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
+    client_id: clientId, redirect_uri: `${window.location.origin}/auth/callback`, response_type: 'id_token',
+    scope: 'openid email profile', state, nonce: hashed, prompt: 'select_account',
+  })}`);
+}
+
+/** Vuelta de Google en la web: comprueba que la petición salió de aquí y abre la sesión. false si no venimos de Google */
+export async function finishGoogle(): Promise<boolean> {
+  if (!googleReturn) return false;
+  const saved = JSON.parse(window.sessionStorage.getItem(GOOGLE_KEY) ?? 'null') as { state: string; nonce: string } | null;
+  window.sessionStorage.removeItem(GOOGLE_KEY);
+  const token = googleReturn.get('id_token');
+  if (!token || !saved || googleReturn.get('state') !== saved.state) throw new Error(t('auth.googleNoCode'));
+  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce: saved.nonce });
+  if (error) throw new Error(error.message);
+  return true;
+}
+
 /** Login con Google (OAuth con PKCE): abre el navegador y vuelve a la app con un código */
 export async function signInWithGoogle() {
   // En la web se va a Google en la misma pestaña y se vuelve a /auth/callback, que canjea el código
   if (Platform.OS === 'web') {
+    if (GOOGLE_CLIENT_ID) { await goToGoogle(GOOGLE_CLIENT_ID); return; }
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (error) throw new Error(error.message);
     return;

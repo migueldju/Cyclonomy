@@ -5,6 +5,7 @@ import { Screen } from '@/components/Screen';
 import { ErrorText } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { t } from '@/i18n';
+import { authErrorText, finishGoogle } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { space } from '@/theme';
 
@@ -21,6 +22,7 @@ export default function AuthCallback() {
     (async () => {
       const hasSession = async () => !!(await supabase.auth.getSession()).data.session;
       if (await hasSession()) return;
+      try { if (await finishGoogle()) return; } catch (e) { setError(authErrorText((e as Error).message)); return; }
       // Google o Supabase han devuelto un error: se enseña, en vez de quedarse en «Entrando…»
       if (failed || why) { setError(String(why ?? failed).replace(/\+/g, ' ')); return; }
       if (code) {

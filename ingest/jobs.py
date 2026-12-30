@@ -48,8 +48,10 @@ def notify(subject: str, body: str) -> None:
     if os.environ.get("ALERT_WEBHOOK"):
         try:
             req = urllib.request.Request(os.environ["ALERT_WEBHOOK"],
-                                         data=json.dumps({"text": f"{subject}\n{body}"}).encode(),
-                                         headers={"Content-Type": "application/json"})
+                                         # "text" para Slack y similares; "content" para Discord (2000 caracteres como mucho)
+                                         data=json.dumps({"text": f"{subject}\n{body}",
+                                                          "content": f"{subject}\n{body}"[:1900]}).encode(),
+                                         headers={"Content-Type": "application/json", "User-Agent": "cyclonomy-ingesta"})
             urllib.request.urlopen(req, timeout=10)
         except Exception as exc:  # el aviso nunca debe tumbar la ingesta
             log.warning("No se pudo enviar el webhook: %s", exc)
