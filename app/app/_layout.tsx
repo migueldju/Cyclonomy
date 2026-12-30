@@ -104,7 +104,7 @@ function Gate({ splash }: { splash: boolean }) {
       } else {
         resetTo(leagueId ? '/' : '/leagues');
       }
-    } else if (!leagueId && !NO_LEAGUE_SCREENS.includes(first)) {
+    } else if (!settingPassword && !leagueId && !NO_LEAGUE_SCREENS.includes(first)) {
       resetTo('/leagues');
     }
   }, [session, loading, leagueId, ready, first, settingPassword, pendingInvite, setPendingInvite]);

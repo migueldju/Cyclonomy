@@ -2,7 +2,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { t } from '../i18n';
-import { authErrorText, redirectTo, signInWithGoogle } from '../lib/auth';
+import { authErrorText, passwordOk, redirectTo, signInWithGoogle } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { colors, fonts, space, themed } from '../theme';
 import { Divider } from './AuthCard';
@@ -66,7 +66,7 @@ export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
 
   async function signUp() {
-    if (password.length < 8) { setError(t('auth.passwordShort')); return; }
+    if (!passwordOk(password)) { setError(t('auth.passwordShort')); return; }
     setBusy('email');
     setError(null);
     const { data, error } = await supabase.auth.signUp({
@@ -94,7 +94,7 @@ export function SignupForm() {
       <Input label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address"
              autoComplete="email" />
       <PasswordInput label={t('auth.password')} value={password} onChangeText={setPassword} meter
-                     placeholder={t('auth.min8')} autoComplete="new-password" textContentType="newPassword" />
+                     hint={t('auth.min8')} autoComplete="new-password" textContentType="newPassword" />
       <ErrorText error={error} />
       <Button label={t('auth.createAccount')} onPress={signUp} busy={busy === 'email'}
               disabled={!name.trim() || !email.includes('@') || !password} />

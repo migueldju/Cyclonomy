@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { t } from '@/i18n';
-import { authErrorText } from '@/lib/auth';
+import { authErrorText, passwordOk } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme';
 
@@ -15,8 +15,8 @@ import { colors, space } from '@/theme';
  * contraseña nueva. El Gate de _layout no saca de aquí aunque ya haya sesión.
  */
 export default function NuevaContrasena() {
-  const { code, email } = useLocalSearchParams<{ code?: string; email?: string }>();
-  const byCode = !code && !!email;            // viene de «Recuperar la contraseña»: falta el código del correo
+  const { code, token_hash: token, email } = useLocalSearchParams<{ code?: string; token_hash?: string; email?: string }>();
+  const byCode = !code && !token && !!email;            // viene de «Recuperar la contraseña»: falta el código del correo
   const [otp, setOtp] = useState('');
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState('');
@@ -27,8 +27,10 @@ export default function NuevaContrasena() {
 
   useEffect(() => {
     (async () => {
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(String(code));
+      if (code || token) {
+        // token_hash vale en cualquier navegador; code, solo en el que pidió el correo
+        const { error } = token ? await supabase.auth.verifyOtp({ token_hash: String(token), type: 'recovery' })
+          : await supabase.auth.exchangeCodeForSession(String(code));
         // un código ya usado (p. ej. al recargar) falla, pero si ya hay sesión se puede seguir
         if (error && !(await supabase.auth.getSession()).data.session) {
           setError(t('newpass.expired'));
@@ -40,10 +42,10 @@ export default function NuevaContrasena() {
       }
       setReady(true);
     })();
-  }, [code, byCode]);
+  }, [code, token, byCode]);
 
   async function save() {
-    if (password.length < 8) { setError(t('auth.passwordShort')); return; }
+    if (!passwordOk(password)) { setError(t('auth.passwordShort')); return; }
     if (password !== repeat) { setError(t('newpass.mismatch')); return; }
     setBusy(true);
     setError(null);
@@ -72,7 +74,7 @@ export default function NuevaContrasena() {
               <CodeInput label={t('auth.code')} value={otp} onChange={setOtp} />
             </>
           ) : null}
-          <PasswordInput label={t('newpass.title')} value={password} onChangeText={setPassword} meter
+          <PasswordInput label={t('newpass.title')} value={password} onChangeText={setPassword} meter hint={t('auth.min8')}
                          autoComplete="new-password" textContentType="newPassword" />
           <PasswordInput label={t('newpass.repeat')} value={repeat} onChangeText={setRepeat}
                          autoComplete="new-password" textContentType="newPassword" />
