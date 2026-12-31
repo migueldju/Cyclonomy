@@ -86,6 +86,7 @@ const en: Partial<Dict> = {
   "clause.receive": "You receive",
   "clause.rule": "Base: what you paid or his value, whichever is higher ({base}). Raising costs half the increase; lowering refunds a quarter.",
   "clause.title": "{name}'s release clause",
+  "clause.withLock": "With the 10% from the lock: {amount}",
   "common.back": "Back",
   "common.cancel": "Cancel",
   "common.change": "Change",
@@ -472,7 +473,7 @@ const en: Partial<Dict> = {
   "actions.lockedNext": "Locked for next week",
   "squad.locked": "locked",
   "squad.lockedNext": "locked next week",
-  "rules.r10": "Locking a rider costs 8% of their market value and protects them for the following week, Monday to Sunday: during that time no user can pay their release clause.",
+  "rules.r10": "Locking a rider costs 8% of their market value and protects them for the following week, Monday to Sunday: during that time no user can pay their release clause. In addition, from the moment the rider is locked until the lock ends, their release clause is worth 10% more.",
   "player.lockedClause": "Locked this week: his release clause can’t be paid.",
   "clause.level": "New release clause",
   "actions.sellToGameShort": "Sell to the game",
@@ -486,6 +487,7 @@ const en: Partial<Dict> = {
   "lock.week": "Week of {from} to {to}",
   "lock.explain": "That week nobody will be able to pay {name}’s release clause.",
   "lock.before": "It can still be paid until {from}.",
+  "lock.boost": "From now until the lock ends, his release clause is worth 10% more: {amount}.",
   "lock.noMoney": "You don't have enough balance.",
   "lock.confirm": "Lock for {amount}",
   "toast.soldToGame": "{name} sold to the game for {amount}",
@@ -609,6 +611,10 @@ const en: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Choose photo",
   "topbar.profile": "My profile",
+  "install.text": "Use Cyclonomy full screen",
+  "install.button": "Install",
+  "install.ios": "Use it full screen: tap Share, then “Add to Home Screen”",
+  "install.android": "Use it full screen: open the browser menu, then “Add to Home screen”",
 };
 
 export default en;

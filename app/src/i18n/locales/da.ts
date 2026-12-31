@@ -86,6 +86,7 @@ const da: Partial<Dict> = {
   "clause.receive": "Du modtager",
   "clause.rule": "Grundlag: det, du betalte, eller hans værdi, alt efter hvad der er højest ({base}). At hæve koster halvdelen af stigningen; at sænke giver en fjerdedel tilbage.",
   "clause.title": "Klausul for {name}",
+  "clause.withLock": "Med de 10 % fra beskyttelsen: {amount}",
   "common.back": "Tilbage",
   "common.cancel": "Annuller",
   "common.change": "Ændr",
@@ -466,7 +467,7 @@ const da: Partial<Dict> = {
   "actions.lockedNext": "Beskyttet næste uge",
   "squad.locked": "beskyttet",
   "squad.lockedNext": "beskyttet næste uge",
-  "rules.r10": "At beskytte koster 8 % af hans værdi og dækker den følgende uge, mandag til søndag: i den periode kan ingen betale hans klausul.",
+  "rules.r10": "At beskytte koster 8 % af hans værdi og dækker den følgende uge, mandag til søndag: i den periode kan ingen betale hans klausul. Fra han beskyttes, og indtil beskyttelsen slutter, er hans klausul desuden 10 % højere.",
   "player.lockedClause": "Beskyttet denne uge: hans klausul kan ikke betales.",
   "clause.level": "Klausulens nye værdi",
   "actions.sellToGameShort": "Sælg til spillet",
@@ -480,6 +481,7 @@ const da: Partial<Dict> = {
   "lock.week": "Ugen {from}–{to}",
   "lock.explain": "Den uge kan ingen betale klausulen for {name}.",
   "lock.before": "Indtil {from} kan den stadig betales.",
+  "lock.boost": "Fra nu af, og indtil beskyttelsen slutter, er hans klausul 10 % højere: {amount}.",
   "lock.noMoney": "Du har ikke nok saldo.",
   "lock.confirm": "Beskyt for {amount}",
   "toast.soldToGame": "{name} solgt til spillet for {amount}",
@@ -599,6 +601,10 @@ const da: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Vælg foto",
   "topbar.profile": "Min profil",
+  "install.text": "Brug Cyclonomy i fuld skærm",
+  "install.button": "Installer",
+  "install.ios": "Brug den i fuld skærm: tryk på Del og derefter »Føj til hjemmeskærm«",
+  "install.android": "Brug den i fuld skærm: åbn browsermenuen og vælg »Føj til startskærm«",
 };
 
 export default da;

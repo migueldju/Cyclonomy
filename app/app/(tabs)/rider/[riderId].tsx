@@ -96,11 +96,11 @@ export default function Ciclista() {
       </View>
 
       <StatTiles style={{ marginBottom: space.m }}>
-        <StatTile label={t('rider.marketValue')} value={moneyShort(r.market_value)} />
-        <StatTile label={t('rider.seasonPoints')} value={points(r.season_points)} />
-        <StatTile label={t('ranking.owner')} value={d.owner ? (d.owner.is_mine ? t('rider.you') : d.owner.team_name) : t('rider.freeCap')} />
+        <StatTile half label={t('rider.marketValue')} value={moneyShort(r.market_value)} />
+        <StatTile half label={t('rider.seasonPoints')} value={points(r.season_points)} />
+        <StatTile half label={t('ranking.owner')} value={d.owner ? (d.owner.is_mine ? t('rider.you') : d.owner.team_name) : t('rider.freeCap')} />
         {/* candado: blindado esta semana */}
-        {d.owner ? <StatTile label={t('rider.clause')} value={moneyShort(d.owner.clause)}
+        {d.owner ? <StatTile half label={t('rider.clause')} value={moneyShort(d.owner.clause)}
                              icon={d.owner.locked ? 'lock-closed' : undefined} /> : null}
       </StatTiles>
 

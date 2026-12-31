@@ -86,6 +86,7 @@ const ja: Partial<Dict> = {
   "clause.receive": "受け取り",
   "clause.rule": "基準：支払額か市場価値の高い方（{base}）。上げると上昇分の半額がかかり、下げると4分の1が戻ります。",
   "clause.title": "{name}の違約金",
+  "clause.withLock": "ブロックの10％込み：{amount}",
   "common.back": "戻る",
   "common.cancel": "キャンセル",
   "common.change": "変更",
@@ -466,7 +467,7 @@ const ja: Partial<Dict> = {
   "actions.lockedNext": "来週ブロック済み",
   "squad.locked": "ブロック中",
   "squad.lockedNext": "来週ブロック",
-  "rules.r10": "ブロックは市場価値の8％で、翌週の月曜から日曜まで有効です。その間は誰も契約解除金を払えません。",
+  "rules.r10": "ブロックは市場価値の8％で、翌週の月曜から日曜まで有効です。その間は誰も契約解除金を払えません。また、ブロックした時点から終了まで、契約解除金は10％高くなります。",
   "player.lockedClause": "今週はブロック中：契約解除金は払えません。",
   "clause.level": "新しい契約解除金",
   "actions.sellToGameShort": "ゲームに売却",
@@ -480,6 +481,7 @@ const ja: Partial<Dict> = {
   "lock.week": "{from}〜{to}の週",
   "lock.explain": "その週は誰も{name}の契約解除金を払えません。",
   "lock.before": "{from}まではまだ払われる可能性があります。",
+  "lock.boost": "今からブロックが終わるまで、契約解除金は10％高くなります：{amount}。",
   "lock.noMoney": "残高が足りません。",
   "lock.confirm": "{amount}でブロック",
   "toast.soldToGame": "{name}をゲームに{amount}で売却しました",
@@ -599,6 +601,10 @@ const ja: Partial<Dict> = {
   "avatar.tabAvatar": "アバター",
   "avatar.choosePhoto": "写真を選ぶ",
   "topbar.profile": "プロフィール",
+  "install.text": "Cyclonomyを全画面で使おう",
+  "install.button": "インストール",
+  "install.ios": "全画面で使うには、共有をタップして「ホーム画面に追加」",
+  "install.android": "全画面で使うには、ブラウザのメニューから「ホーム画面に追加」",
 };
 
 export default ja;

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import { api } from '../lib/api';
 import { dayMonth, money, todayISO } from '../lib/format';
+import { withLock } from '../lib/rosterActions';
 import type { RosterRow } from '../lib/types';
 import { colors, space, themed } from '../theme';
 import { Button } from './Button';
@@ -58,6 +59,7 @@ export function LockSheet({ row, available, visible, onClose, onDone }: {
         <Txt variant="lead">{t('lock.week', { from: dayMonth(from), to: dayMonth(to) })}</Txt>
       </View>
       <Txt style={{ marginBottom: space.s }}>{t('lock.explain', { name: row.rider_name })}</Txt>
+      <Txt style={{ marginBottom: space.s }}>{t('lock.boost', { amount: money(withLock(row.clause_set)) })}</Txt>
       {/* si ya está blindado esta semana, renovarlo lo protege sin huecos */}
       {row.locked ? null : <Txt variant="small" style={{ marginBottom: space.l }}>{t('lock.before', { from: dayMonth(from) })}</Txt>}
       {short ? <Txt style={{ color: colors.red, marginBottom: space.s }}>{t('lock.noMoney')}</Txt> : null}

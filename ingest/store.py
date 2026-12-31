@@ -56,8 +56,15 @@ def value_new_riders(db) -> int:
         "select count(*) from hist")
 
 
+# Carreras canceladas que las fuentes pueden seguir listando: temporada y expresión sobre el nombre.
+CANCELLED_RACES = {2027: re.compile(r"\bcanarias\b|\bm[eé]xico\b", re.I)}
+
+
 def upsert_race(db, race: dict, season: int) -> int | None:
     """Crea o actualiza una carrera. Devuelve None si ninguna regla de categoría la acepta."""
+    cancelled = CANCELLED_RACES.get(season)
+    if cancelled and cancelled.search(race["name"]):
+        return None
     cat = db.scalar("select public.classify_race(%s, %s, %s)", (race["slug"], race["name"], race["uci_class"]))
     if not cat:
         return None

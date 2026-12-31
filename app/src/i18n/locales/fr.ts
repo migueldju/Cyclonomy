@@ -86,6 +86,7 @@ const fr: Partial<Dict> = {
   "clause.receive": "Tu reçois",
   "clause.rule": "Base : ce que tu as payé ou sa valeur, selon le plus élevé ({base}). Monter coûte la moitié de la hausse ; baisser te rend un quart.",
   "clause.title": "Clause de {name}",
+  "clause.withLock": "Avec les 10 % de la protection : {amount}",
   "common.back": "Retour",
   "common.cancel": "Annuler",
   "common.change": "Modifier",
@@ -466,7 +467,7 @@ const fr: Partial<Dict> = {
   "actions.lockedNext": "Protégé la semaine prochaine",
   "squad.locked": "protégé",
   "squad.lockedNext": "protégé la semaine prochaine",
-  "rules.r10": "Protéger coûte 8 % de sa valeur et couvre la semaine suivante, du lundi au dimanche : personne ne peut payer sa clause pendant ce temps.",
+  "rules.r10": "Protéger coûte 8 % de sa valeur et couvre la semaine suivante, du lundi au dimanche : personne ne peut payer sa clause pendant ce temps. De plus, dès sa protection et jusqu’à la fin de celle-ci, sa clause vaut 10 % de plus.",
   "player.lockedClause": "Protégé cette semaine : sa clause ne peut pas être payée.",
   "clause.level": "Nouvelle valeur de la clause",
   "actions.sellToGameShort": "Vendre au jeu",
@@ -480,6 +481,7 @@ const fr: Partial<Dict> = {
   "lock.week": "Semaine du {from} au {to}",
   "lock.explain": "Cette semaine-là, personne ne pourra payer la clause de {name}.",
   "lock.before": "Elle peut encore être payée jusqu’au {from}.",
+  "lock.boost": "À partir de maintenant et jusqu’à la fin de la protection, sa clause vaut 10 % de plus : {amount}.",
   "lock.noMoney": "Tu n'as pas assez de solde.",
   "lock.confirm": "Protéger pour {amount}",
   "toast.soldToGame": "{name} vendu au jeu pour {amount}",
@@ -599,6 +601,10 @@ const fr: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Choisir une photo",
   "topbar.profile": "Mon profil",
+  "install.text": "Utilise Cyclonomy en plein écran",
+  "install.button": "Installer",
+  "install.ios": "Utilise-la en plein écran : touche Partager, puis « Sur l’écran d’accueil »",
+  "install.android": "Utilise-la en plein écran : ouvre le menu du navigateur, puis « Ajouter à l’écran d’accueil »",
 };
 
 export default fr;

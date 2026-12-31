@@ -1,13 +1,49 @@
 {
+  "id": "/",
   "name": "Cyclonomy",
   "short_name": "Cyclonomy",
   "description": "Fantasy de ciclismo",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#1E272C",
   "theme_color": "#1E272C",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/install-1.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/install-2.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/install-3.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow"
+    }
   ]
 }

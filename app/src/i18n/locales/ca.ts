@@ -86,6 +86,7 @@ const ca: Partial<Dict> = {
   "clause.receive": "Reps",
   "clause.rule": "Base: el que vas pagar o el seu valor, el que sigui més alt ({base}). Pujar costa la meitat de la pujada; baixar et retorna una quarta part.",
   "clause.title": "Clàusula de {name}",
+  "clause.withLock": "Amb el 10 % del blindatge: {amount}",
   "common.back": "Tornar",
   "common.cancel": "Cancel·lar",
   "common.change": "Canviar",
@@ -466,7 +467,7 @@ const ca: Partial<Dict> = {
   "actions.lockedNext": "Blindat la setmana vinent",
   "squad.locked": "blindat",
   "squad.lockedNext": "blindat la setmana vinent",
-  "rules.r10": "Blindar costa el 8 % del seu valor i cobreix la setmana següent, de dilluns a diumenge: en aquest període ningú no pot pagar la seva clàusula.",
+  "rules.r10": "Blindar costa el 8 % del seu valor i cobreix la setmana següent, de dilluns a diumenge: en aquest període ningú no pot pagar la seva clàusula. A més, des que es blinda i fins que acaba el blindatge, la seva clàusula val un 10 % més.",
   "player.lockedClause": "Blindat aquesta setmana: no es pot pagar la seva clàusula.",
   "clause.level": "Nou valor de la clàusula",
   "actions.sellToGameShort": "Vendre al joc",
@@ -480,6 +481,7 @@ const ca: Partial<Dict> = {
   "lock.week": "Setmana del {from} al {to}",
   "lock.explain": "Aquella setmana ningú no podrà pagar la clàusula de {name}.",
   "lock.before": "Fins al {from} encara la poden pagar.",
+  "lock.boost": "Des d’ara i fins que acabi el blindatge, la seva clàusula val un 10 % més: {amount}.",
   "lock.noMoney": "No tens prou saldo.",
   "lock.confirm": "Blindar per {amount}",
   "toast.soldToGame": "{name} venut al joc per {amount}",
@@ -599,6 +601,10 @@ const ca: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Triar foto",
   "topbar.profile": "El meu perfil",
+  "install.text": "Fes servir Cyclonomy a pantalla completa",
+  "install.button": "Instal·la",
+  "install.ios": "Fes-la servir a pantalla completa: toca Compartir i «Afegir a la pantalla d’inici»",
+  "install.android": "Pantalla completa: obre el menú del navegador i «Afegeix a la pantalla d’inici»",
 };
 
 export default ca;

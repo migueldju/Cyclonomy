@@ -11,7 +11,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { getLang, t } from '@/i18n';
 import { api } from '@/lib/api';
-import { useContentWidth, useTiny, useWide } from '@/lib/layout';
+import { SIDEBAR_WIDTH, useContentWidth, useTiny, useWide } from '@/lib/layout';
 import { withInitial } from '@/components/RiderName';
 import { course, dateTime, dayMonth, ordinal, parseDay, points, todayISO } from '@/lib/format';
 import { CategoryBadge, ColorBar, MetaItem, MetaLine } from '@/components/Meta';
@@ -27,7 +27,9 @@ export default function Calendario() {
   const [day, setDay] = useState(todayISO());
   const wide = useWide();
   const contentWidth = useContentWidth();
-  const width = wide ? 460 : contentWidth;
+  // en el ordenador, con la ventana estrecha el mes cede sitio a la lista: por debajo de 520 su tabla de etapas no cabe
+  const window = useWindowDimensions().width;
+  const width = wide ? Math.min(460, Math.max(340, window - SIDEBAR_WIDTH - 2 * space.s - 520)) : contentWidth;
   const pager = useRef<FlatList<string>>(null);
 
   const rows = data ?? [];

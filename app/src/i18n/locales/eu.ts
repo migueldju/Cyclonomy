@@ -86,6 +86,7 @@ const eu: Partial<Dict> = {
   "clause.receive": "Jasotzen duzu",
   "clause.rule": "Oinarria: ordaindu zenuena edo haren balioa, handiena ({base}). Igotzeak igoeraren erdia balio du; jaisteak laurdena itzultzen dizu.",
   "clause.title": "{name}(r)en klausula",
+  "clause.withLock": "Blindatzearen % 10arekin: {amount}",
   "common.back": "Itzuli",
   "common.cancel": "Utzi",
   "common.change": "Aldatu",
@@ -466,7 +467,7 @@ const eu: Partial<Dict> = {
   "actions.lockedNext": "Datorren astean blindatuta",
   "squad.locked": "blindatuta",
   "squad.lockedNext": "datorren astean blindatuta",
-  "rules.r10": "Blindatzeak haren balioaren % 8 balio du eta hurrengo astea babesten du, astelehenetik igandera: denbora horretan inork ezin du haren klausula ordaindu.",
+  "rules.r10": "Blindatzeak haren balioaren % 8 balio du eta hurrengo astea babesten du, astelehenetik igandera: denbora horretan inork ezin du haren klausula ordaindu. Gainera, blindatzen denetik blindatzea amaitu arte, haren klausulak % 10 gehiago balio du.",
   "player.lockedClause": "Aste honetan blindatuta: ezin da haren klausula ordaindu.",
   "clause.level": "Klausularen balio berria",
   "actions.sellToGameShort": "Jokoari saldu",
@@ -480,6 +481,7 @@ const eu: Partial<Dict> = {
   "lock.week": "{from}–{to} astea",
   "lock.explain": "Aste horretan inork ezin izango du {name} txirrindulariaren klausula ordaindu.",
   "lock.before": "{from} arte oraindik ordain dezakete.",
+  "lock.boost": "Orain hasi eta blindatzea amaitu arte, haren klausulak % 10 gehiago balio du: {amount}.",
   "lock.noMoney": "Ez duzu nahikoa saldo.",
   "lock.confirm": "Blindatu {amount}rekin",
   "toast.soldToGame": "{name} jokoari saldua {amount}rekin",
@@ -599,6 +601,10 @@ const eu: Partial<Dict> = {
   "avatar.tabAvatar": "Avatarra",
   "avatar.choosePhoto": "Aukeratu argazkia",
   "topbar.profile": "Nire profila",
+  "install.text": "Erabili Cyclonomy pantaila osoan",
+  "install.button": "Instalatu",
+  "install.ios": "Erabili pantaila osoan: sakatu Partekatu eta «Gehitu hasierako pantailan»",
+  "install.android": "Erabili pantaila osoan: ireki nabigatzailearen menua eta «Gehitu hasierako pantailan»",
 };
 
 export default eu;

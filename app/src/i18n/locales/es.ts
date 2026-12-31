@@ -85,6 +85,7 @@ const es = {
   "clause.receive": "Recibes",
   "clause.rule": "Base: lo que pagaste o su valor, lo que sea mayor ({base}). Subir cuesta la mitad de la subida; bajar te devuelve un cuarto.",
   "clause.title": "Cláusula de {name}",
+  "clause.withLock": "Con el 10 % del blindaje: {amount}",
   "common.back": "Volver",
   "common.cancel": "Cancelar",
   "common.change": "Cambiar",
@@ -471,7 +472,7 @@ const es = {
   "actions.lockedNext": "Blindado la semana que viene",
   "squad.locked": "blindado",
   "squad.lockedNext": "blindado la semana que viene",
-  "rules.r10": "Blindar a un ciclista cuesta el 8 % de su valor de mercado y lo protege durante la semana siguiente, de lunes a domingo: en ese periodo ningún usuario puede pagar su cláusula.",
+  "rules.r10": "Blindar a un ciclista cuesta el 8 % de su valor de mercado y lo protege durante la semana siguiente, de lunes a domingo: en ese periodo ningún usuario puede pagar su cláusula. Además, desde que se blinda y hasta que termina el blindaje, su cláusula vale un 10 % más.",
   "player.lockedClause": "Blindado esta semana: no se puede pagar su cláusula.",
   "clause.level": "Nuevo valor de la cláusula",
   "actions.sellToGameShort": "Vender al juego",
@@ -485,6 +486,7 @@ const es = {
   "lock.week": "Semana del {from} al {to}",
   "lock.explain": "Esa semana nadie podrá pagar la cláusula de {name}.",
   "lock.before": "Hasta el {from} todavía pueden pagarla.",
+  "lock.boost": "Desde ahora y hasta que termine el blindaje, su cláusula vale un 10 % más: {amount}.",
   "lock.noMoney": "No tienes saldo suficiente.",
   "lock.confirm": "Blindar por {amount}",
   "toast.soldToGame": "{name} vendido al juego por {amount}",
@@ -642,6 +644,10 @@ const es = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Elegir foto",
   "topbar.profile": "Mi perfil",
+  "install.text": "Usa Cyclonomy a pantalla completa",
+  "install.button": "Instalar",
+  "install.ios": "Úsala a pantalla completa: pulsa Compartir y «Añadir a pantalla de inicio»",
+  "install.android": "Pantalla completa: abre el menú del navegador y «Añadir a pantalla de inicio»",
 } as const;
 
 export default es;

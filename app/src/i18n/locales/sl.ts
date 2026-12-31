@@ -86,6 +86,7 @@ const sl: Partial<Dict> = {
   "clause.receive": "Prejmeš",
   "clause.rule": "Osnova: plačani znesek ali njegova vrednost, kar je višje ({base}). Dvig stane polovico povišanja; znižanje ti vrne četrtino.",
   "clause.title": "Klavzula: {name}",
+  "clause.withLock": "Z 10 % zaradi zaklepa: {amount}",
   "common.back": "Nazaj",
   "common.cancel": "Prekliči",
   "common.change": "Spremeni",
@@ -466,7 +467,7 @@ const sl: Partial<Dict> = {
   "actions.lockedNext": "Zaklenjen naslednji teden",
   "squad.locked": "zaklenjen",
   "squad.lockedNext": "zaklenjen naslednji teden",
-  "rules.r10": "Zaklep stane 8 % njegove vrednosti in velja naslednji teden, od ponedeljka do nedelje: v tem času nihče ne more plačati njegove klavzule.",
+  "rules.r10": "Zaklep stane 8 % njegove vrednosti in velja naslednji teden, od ponedeljka do nedelje: v tem času nihče ne more plačati njegove klavzule. Poleg tega je od zaklepa do njegovega konca njegova klavzula 10 % višja.",
   "player.lockedClause": "Ta teden zaklenjen: njegove klavzule ni mogoče plačati.",
   "clause.level": "Nova vrednost klavzule",
   "actions.sellToGameShort": "Prodaj igri",
@@ -480,6 +481,7 @@ const sl: Partial<Dict> = {
   "lock.week": "Teden {from}–{to}",
   "lock.explain": "Tisti teden nihče ne bo mogel plačati klavzule za kolesarja {name}.",
   "lock.before": "Do {from} jo še lahko plačajo.",
+  "lock.boost": "Od zdaj do konca zaklepa je njegova klavzula 10 % višja: {amount}.",
   "lock.noMoney": "Nimaš dovolj sredstev.",
   "lock.confirm": "Zakleni za {amount}",
   "toast.soldToGame": "{name} prodan igri za {amount}",
@@ -599,6 +601,10 @@ const sl: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Izberi fotografijo",
   "topbar.profile": "Moj profil",
+  "install.text": "Uporabljaj Cyclonomy čez cel zaslon",
+  "install.button": "Namesti",
+  "install.ios": "Uporabljaj čez cel zaslon: tapni Deli in »Dodaj na začetni zaslon«",
+  "install.android": "Uporabljaj čez cel zaslon: odpri meni brskalnika in »Dodaj na začetni zaslon«",
 };
 
 export default sl;

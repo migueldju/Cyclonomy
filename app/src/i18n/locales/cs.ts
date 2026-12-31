@@ -86,6 +86,7 @@ const cs: Partial<Dict> = {
   "clause.receive": "Dostaneš",
   "clause.rule": "Základ: co jsi zaplatil, nebo jeho hodnota, podle toho, co je vyšší ({base}). Zvýšení stojí polovinu navýšení; snížení ti vrátí čtvrtinu.",
   "clause.title": "Klauzule: {name}",
+  "clause.withLock": "S 10 % za zamčení: {amount}",
   "common.back": "Zpět",
   "common.cancel": "Zrušit",
   "common.change": "Změnit",
@@ -466,7 +467,7 @@ const cs: Partial<Dict> = {
   "actions.lockedNext": "Zamčený příští týden",
   "squad.locked": "zamčený",
   "squad.lockedNext": "zamčený příští týden",
-  "rules.r10": "Zamknutí stojí 8 % jeho hodnoty a platí na následující týden, od pondělí do neděle: během té doby nikdo nemůže zaplatit jeho klauzuli.",
+  "rules.r10": "Zamknutí stojí 8 % jeho hodnoty a platí na následující týden, od pondělí do neděle: během té doby nikdo nemůže zaplatit jeho klauzuli. Od zamčení až do jeho konce je navíc jeho klauzule o 10 % vyšší.",
   "player.lockedClause": "Tento týden zamčený: jeho klauzuli nelze zaplatit.",
   "clause.level": "Nová výše klauzule",
   "actions.sellToGameShort": "Prodat hře",
@@ -480,6 +481,7 @@ const cs: Partial<Dict> = {
   "lock.week": "Týden {from}–{to}",
   "lock.explain": "Ten týden nikdo nebude moct zaplatit klauzuli jezdce {name}.",
   "lock.before": "Do {from} ji ještě zaplatit lze.",
+  "lock.boost": "Odteď až do konce zamčení má jeho klauzule hodnotu o 10 % vyšší: {amount}.",
   "lock.noMoney": "Nemáš dostatek peněz.",
   "lock.confirm": "Zamknout za {amount}",
   "toast.soldToGame": "{name} prodán hře za {amount}",
@@ -599,6 +601,10 @@ const cs: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Vybrat fotku",
   "topbar.profile": "Můj profil",
+  "install.text": "Používej Cyclonomy na celou obrazovku",
+  "install.button": "Nainstalovat",
+  "install.ios": "Používej ji na celou obrazovku: klepni na Sdílet a „Přidat na plochu“",
+  "install.android": "Používej ji na celou obrazovku: otevři nabídku prohlížeče a „Přidat na plochu“",
 };
 
 export default cs;

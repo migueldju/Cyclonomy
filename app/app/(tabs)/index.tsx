@@ -146,14 +146,14 @@ export default function Inicio() {
     </>
   );
 
-  // en el ordenador, las noticias van primero y no salen los mejores ciclistas: el ranking está en el menú lateral
+  // las noticias van primero; en el ordenador no salen los mejores ciclistas: el ranking está en el menú lateral
   return (
     <Screen onRefresh={reload} refreshing={today.loading} adSpace>
       {summary}
-      {wide ? latestNews : null}
+      {latestNews}
       {todayRaces}
       {nextRaces}
-      {wide ? null : <>{latestNews}{topRiders}</>}
+      {wide ? null : topRiders}
     </Screen>
   );
 }

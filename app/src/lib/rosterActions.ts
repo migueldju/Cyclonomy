@@ -36,6 +36,9 @@ export function actionsFor(r: RosterRow, opts: { onChangeClause?: () => void; on
   return out;
 }
 
+/** Lo que vale una cláusula desde que se blinda al ciclista hasta que termina el blindaje: un 10 % más */
+export const withLock = (clause: number) => Math.round((clause * 11) / 10);
+
 /** Cláusula mínima: el 130 % de su base (lo pagado o, si es mayor, el valor de mercado). No hay máxima */
 export const clauseMin = (r: { clause_base: number }) => Math.ceil((r.clause_base * 13) / 10);
 

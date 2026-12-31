@@ -88,7 +88,8 @@ export interface RosterRow {
   age: number | null;
   market_value: number;
   price_paid: number;
-  clause: number;
+  clause: number;            // lo que hay que pagar ahora: con un 10 % más mientras dura un blindaje
+  clause_set: number;        // la que ha fijado el dueño, sin ese 10 %
   clause_base: number;       // base de la cláusula: lo pagado o, si es mayor, el valor de mercado
   locked: boolean;           // blindado esta semana: no se puede pagar su cláusula
   locked_next: boolean;      // blindado la semana que viene

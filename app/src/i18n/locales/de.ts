@@ -86,6 +86,7 @@ const de: Partial<Dict> = {
   "clause.receive": "Du erhältst",
   "clause.rule": "Basis: dein Kaufpreis oder sein Wert, je nachdem, was höher ist ({base}). Erhöhen kostet die Hälfte der Erhöhung; Senken bringt ein Viertel zurück.",
   "clause.title": "Klausel von {name}",
+  "clause.withLock": "Mit den 10 % der Sperre: {amount}",
   "common.back": "Zurück",
   "common.cancel": "Abbrechen",
   "common.change": "Ändern",
@@ -466,7 +467,7 @@ const de: Partial<Dict> = {
   "actions.lockedNext": "Nächste Woche gesperrt",
   "squad.locked": "gesperrt",
   "squad.lockedNext": "nächste Woche gesperrt",
-  "rules.r10": "Sperren kostet 8 % seines Werts und gilt für die folgende Woche, Montag bis Sonntag: In dieser Zeit kann niemand seine Klausel zahlen.",
+  "rules.r10": "Sperren kostet 8 % seines Werts und gilt für die folgende Woche, Montag bis Sonntag: In dieser Zeit kann niemand seine Klausel zahlen. Außerdem ist seine Klausel vom Sperren bis zum Ende der Sperre 10 % höher.",
   "player.lockedClause": "Diese Woche gesperrt: Seine Klausel kann nicht gezahlt werden.",
   "clause.level": "Neuer Wert der Klausel",
   "actions.sellToGameShort": "An das Spiel verkaufen",
@@ -480,6 +481,7 @@ const de: Partial<Dict> = {
   "lock.week": "Woche vom {from} bis {to}",
   "lock.explain": "In dieser Woche kann niemand die Klausel von {name} zahlen.",
   "lock.before": "Bis {from} ist das noch möglich.",
+  "lock.boost": "Ab jetzt bis zum Ende der Sperre ist seine Klausel 10 % höher: {amount}.",
   "lock.noMoney": "Du hast nicht genug Guthaben.",
   "lock.confirm": "Für {amount} sperren",
   "toast.soldToGame": "{name} für {amount} ans Spiel verkauft",
@@ -599,6 +601,10 @@ const de: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Foto auswählen",
   "topbar.profile": "Mein Profil",
+  "install.text": "Nutze Cyclonomy im Vollbild",
+  "install.button": "Installieren",
+  "install.ios": "Im Vollbild nutzen: auf Teilen tippen, dann „Zum Home-Bildschirm“",
+  "install.android": "Im Vollbild nutzen: Browsermenü öffnen, dann „Zum Startbildschirm hinzufügen“",
 };
 
 export default de;

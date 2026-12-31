@@ -86,6 +86,7 @@ const nl: Partial<Dict> = {
   "clause.receive": "Je ontvangt",
   "clause.rule": "Basis: wat je betaalde of zijn waarde, wat het hoogst is ({base}). Verhogen kost de helft van de verhoging; verlagen geeft een kwart terug.",
   "clause.title": "Clausule van {name}",
+  "clause.withLock": "Met de 10 % van de bescherming: {amount}",
   "common.back": "Terug",
   "common.cancel": "Annuleren",
   "common.change": "Wijzigen",
@@ -466,7 +467,7 @@ const nl: Partial<Dict> = {
   "actions.lockedNext": "Volgende week beschermd",
   "squad.locked": "beschermd",
   "squad.lockedNext": "volgende week beschermd",
-  "rules.r10": "Beschermen kost 8 % van zijn waarde en geldt voor de week erna, van maandag tot en met zondag: dan kan niemand zijn afkoopsom betalen.",
+  "rules.r10": "Beschermen kost 8 % van zijn waarde en geldt voor de week erna, van maandag tot en met zondag: dan kan niemand zijn afkoopsom betalen. Bovendien is zijn afkoopsom vanaf het beschermen tot het einde van de bescherming 10 % hoger.",
   "player.lockedClause": "Deze week beschermd: zijn afkoopsom kan niet betaald worden.",
   "clause.level": "Nieuwe afkoopsom",
   "actions.sellToGameShort": "Aan het spel verkopen",
@@ -480,6 +481,7 @@ const nl: Partial<Dict> = {
   "lock.week": "Week van {from} tot {to}",
   "lock.explain": "Die week kan niemand de afkoopsom van {name} betalen.",
   "lock.before": "Tot {from} kan dat nog wel.",
+  "lock.boost": "Vanaf nu tot het einde van de bescherming is zijn afkoopsom 10 % hoger: {amount}.",
   "lock.noMoney": "Je hebt niet genoeg saldo.",
   "lock.confirm": "Beschermen voor {amount}",
   "toast.soldToGame": "{name} aan het spel verkocht voor {amount}",
@@ -599,6 +601,10 @@ const nl: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Foto kiezen",
   "topbar.profile": "Mijn profiel",
+  "install.text": "Gebruik Cyclonomy schermvullend",
+  "install.button": "Installeren",
+  "install.ios": "Schermvullend gebruiken: tik op Deel en dan op ‘Zet op beginscherm’",
+  "install.android": "Schermvullend gebruiken: open het browsermenu en kies ‘Toevoegen aan startscherm’",
 };
 
 export default nl;

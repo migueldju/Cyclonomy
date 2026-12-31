@@ -86,6 +86,7 @@ const pl: Partial<Dict> = {
   "clause.receive": "Otrzymujesz",
   "clause.rule": "Podstawa: zapłacona cena lub jego wartość, zależnie od tego, co wyższe ({base}). Podniesienie kosztuje połowę wzrostu; obniżenie zwraca ćwierć.",
   "clause.title": "Klauzula: {name}",
+  "clause.withLock": "Z 10 % za blokadę: {amount}",
   "common.back": "Wstecz",
   "common.cancel": "Anuluj",
   "common.change": "Zmień",
@@ -466,7 +467,7 @@ const pl: Partial<Dict> = {
   "actions.lockedNext": "Zablokowany w przyszłym tygodniu",
   "squad.locked": "zablokowany",
   "squad.lockedNext": "zablokowany w przyszłym tygodniu",
-  "rules.r10": "Blokada kosztuje 8 % jego wartości i obejmuje kolejny tydzień, od poniedziałku do niedzieli: w tym czasie nikt nie może zapłacić jego klauzuli.",
+  "rules.r10": "Blokada kosztuje 8 % jego wartości i obejmuje kolejny tydzień, od poniedziałku do niedzieli: w tym czasie nikt nie może zapłacić jego klauzuli. Ponadto od chwili zablokowania do końca blokady jego klauzula jest o 10 % wyższa.",
   "player.lockedClause": "Zablokowany w tym tygodniu: nie można zapłacić jego klauzuli.",
   "clause.level": "Nowa wartość klauzuli",
   "actions.sellToGameShort": "Sprzedaj grze",
@@ -480,6 +481,7 @@ const pl: Partial<Dict> = {
   "lock.week": "Tydzień {from}–{to}",
   "lock.explain": "W tym tygodniu nikt nie zapłaci klauzuli za kolarza {name}.",
   "lock.before": "Do {from} nadal można ją zapłacić.",
+  "lock.boost": "Od teraz do końca blokady jego klauzula jest o 10 % wyższa: {amount}.",
   "lock.noMoney": "Nie masz wystarczającego salda.",
   "lock.confirm": "Zablokuj za {amount}",
   "toast.soldToGame": "{name} sprzedany grze za {amount}",
@@ -599,6 +601,10 @@ const pl: Partial<Dict> = {
   "avatar.tabAvatar": "Awatar",
   "avatar.choosePhoto": "Wybierz zdjęcie",
   "topbar.profile": "Mój profil",
+  "install.text": "Używaj Cyclonomy na pełnym ekranie",
+  "install.button": "Zainstaluj",
+  "install.ios": "Używaj na pełnym ekranie: stuknij Udostępnij, a potem „Do ekranu początkowego”",
+  "install.android": "Używaj na pełnym ekranie: otwórz menu przeglądarki i „Dodaj do ekranu głównego”",
 };
 
 export default pl;

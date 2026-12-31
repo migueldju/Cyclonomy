@@ -25,7 +25,7 @@ const KITS: [string, string, string, string][] = [
   ['uno-x', '#E10600', '#FFD200', 'uxm'],
   ['astana', '#3FB8C9', '#1B3A4B', 'xat'],
   ['bardiani', '#3FB8C9', '#FFFFFF', 'vbf'],
-  ['burgos', '#F4F4F4', '#C2187A', 'bbh'],
+  ['burgos', '#F4F4F4', '#CF1440', 'bbh'],
   ['caja rural', '#2E9E4F', '#FFFFFF', 'cjr'],
   ['cofidis', '#8B1E3F', '#F2C230', 'cof'],
   ['euskaltel', '#F28C00', '#FFFFFF', 'eus'],

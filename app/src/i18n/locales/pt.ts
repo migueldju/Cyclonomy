@@ -86,6 +86,7 @@ const pt: Partial<Dict> = {
   "clause.receive": "Recebes",
   "clause.rule": "Base: o que pagaste ou o seu valor, o que for maior ({base}). Subir custa metade da subida; baixar devolve-te um quarto.",
   "clause.title": "Cláusula de {name}",
+  "clause.withLock": "Com os 10 % da blindagem: {amount}",
   "common.back": "Voltar",
   "common.cancel": "Cancelar",
   "common.change": "Alterar",
@@ -466,7 +467,7 @@ const pt: Partial<Dict> = {
   "actions.lockedNext": "Blindado na próxima semana",
   "squad.locked": "blindado",
   "squad.lockedNext": "blindado na próxima semana",
-  "rules.r10": "Blindar custa 8 % do seu valor e cobre a semana seguinte, de segunda a domingo: nesse período ninguém pode pagar a cláusula.",
+  "rules.r10": "Blindar custa 8 % do seu valor e cobre a semana seguinte, de segunda a domingo: nesse período ninguém pode pagar a cláusula. Além disso, desde que é blindado e até ao fim da blindagem, a sua cláusula vale mais 10 %.",
   "player.lockedClause": "Blindado esta semana: não se pode pagar a cláusula.",
   "clause.level": "Novo valor da cláusula",
   "actions.sellToGameShort": "Vender ao jogo",
@@ -480,6 +481,7 @@ const pt: Partial<Dict> = {
   "lock.week": "Semana de {from} a {to}",
   "lock.explain": "Nessa semana ninguém poderá pagar a cláusula de {name}.",
   "lock.before": "Até {from} ainda a podem pagar.",
+  "lock.boost": "A partir de agora e até ao fim da blindagem, a sua cláusula vale mais 10 %: {amount}.",
   "lock.noMoney": "Não tens saldo suficiente.",
   "lock.confirm": "Blindar por {amount}",
   "toast.soldToGame": "{name} vendido ao jogo por {amount}",
@@ -599,6 +601,10 @@ const pt: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Escolher foto",
   "topbar.profile": "O meu perfil",
+  "install.text": "Usa a Cyclonomy em ecrã inteiro",
+  "install.button": "Instalar",
+  "install.ios": "Usa-a em ecrã inteiro: toca em Partilhar e «Adicionar ao ecrã principal»",
+  "install.android": "Usa-a em ecrã inteiro: abre o menu do navegador e «Adicionar ao ecrã principal»",
 };
 
 export default pt;

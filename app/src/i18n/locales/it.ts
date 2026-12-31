@@ -86,6 +86,7 @@ const it: Partial<Dict> = {
   "clause.receive": "Ricevi",
   "clause.rule": "Base: quanto hai pagato o il suo valore, il maggiore dei due ({base}). Alzare costa metà dell'aumento; abbassare ti restituisce un quarto.",
   "clause.title": "Clausola di {name}",
+  "clause.withLock": "Con il 10 % del blindaggio: {amount}",
   "common.back": "Indietro",
   "common.cancel": "Annulla",
   "common.change": "Cambia",
@@ -466,7 +467,7 @@ const it: Partial<Dict> = {
   "actions.lockedNext": "Blindato la prossima settimana",
   "squad.locked": "blindato",
   "squad.lockedNext": "blindato la prossima settimana",
-  "rules.r10": "Blindare costa l’8 % del suo valore e copre la settimana successiva, da lunedì a domenica: in quel periodo nessuno può pagare la sua clausola.",
+  "rules.r10": "Blindare costa l’8 % del suo valore e copre la settimana successiva, da lunedì a domenica: in quel periodo nessuno può pagare la sua clausola. Inoltre, da quando viene blindato fino alla fine del blindaggio, la sua clausola vale il 10 % in più.",
   "player.lockedClause": "Blindato questa settimana: la sua clausola non si può pagare.",
   "clause.level": "Nuovo valore della clausola",
   "actions.sellToGameShort": "Vendi al gioco",
@@ -480,6 +481,7 @@ const it: Partial<Dict> = {
   "lock.week": "Settimana dal {from} al {to}",
   "lock.explain": "Quella settimana nessuno potrà pagare la clausola di {name}.",
   "lock.before": "Fino al {from} possono ancora pagarla.",
+  "lock.boost": "Da ora e fino alla fine del blindaggio, la sua clausola vale il 10 % in più: {amount}.",
   "lock.noMoney": "Non hai saldo sufficiente.",
   "lock.confirm": "Blinda per {amount}",
   "toast.soldToGame": "{name} venduto al gioco per {amount}",
@@ -599,6 +601,10 @@ const it: Partial<Dict> = {
   "avatar.tabAvatar": "Avatar",
   "avatar.choosePhoto": "Scegli foto",
   "topbar.profile": "Il mio profilo",
+  "install.text": "Usa Cyclonomy a schermo intero",
+  "install.button": "Installa",
+  "install.ios": "Usala a schermo intero: tocca Condividi e «Aggiungi alla schermata Home»",
+  "install.android": "Usala a schermo intero: apri il menu del browser e «Aggiungi a schermata Home»",
 };
 
 export default it;

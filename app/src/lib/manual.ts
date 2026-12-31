@@ -130,6 +130,7 @@ const ES: ManualSection[] = [
       { q: '¿Cómo funciona el blindaje?', a: [
         'Mientras un ciclista está blindado, nadie puede pagar su cláusula. Cuesta el 8 % de su valor y cubre la semana siguiente entera, de lunes a domingo.',
         'Ojo: si lo blindas un miércoles, la protección empieza el lunes. Hasta entonces todavía te lo pueden quitar.',
+        'A cambio, desde que lo blindas su cláusula vale un 10 % más, así que esos días sale más caro quitártelo. Ese 10 % se pierde cuando termina el blindaje.',
         'Dura solo esa semana. Si quieres mantenerlo, vuelve a blindarlo antes de que acabe y seguirá protegido sin interrupción.'] },
     ],
   },
@@ -281,6 +282,7 @@ const EN: ManualSection[] = [
       { q: 'How does locking work?', a: [
         'While a rider is locked, nobody can pay his clause. It costs 8% of his value and covers the whole following week, Monday to Sunday.',
         'Careful: if you lock him on a Wednesday, the protection starts on Monday. Until then he can still be taken.',
+        'In return, his clause is worth 10% more from the moment you lock him, so taking him in those days costs more. That 10% goes away when the lock ends.',
         'It only lasts that week. To keep it going, lock him again before it ends and he’ll stay protected without a gap.'] },
     ],
   },
