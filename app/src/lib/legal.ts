@@ -21,7 +21,7 @@ const es: Record<LegalDoc, () => LegalSection[]> = {
       'No mostramos publicidad, no vendemos tus datos y no usamos herramientas de seguimiento. No tomamos decisiones automatizadas que te afecten fuera del juego.'] },
     { title: 'Quién los ve', text: [
       'Los jugadores registrados pueden ver tu nombre y tu foto. Los de tus ligas ven también tu equipo y tu actividad en ellas, salvo lo que el juego mantiene en secreto, como las pujas abiertas. Tu correo no se muestra a otros jugadores.',
-      'Trabajamos con Supabase (base de datos, cuentas y correos de la cuenta, con los datos alojados en Irlanda), Netlify (alojamiento de la web) y Google (si entras con tu cuenta de Google y para el correo de contacto).',
+      'Trabajamos con Supabase (base de datos y cuentas, con los datos alojados en Irlanda), Resend (envío de los correos de la cuenta), Netlify (alojamiento de la web) y Google (si entras con tu cuenta de Google y para el correo de contacto).',
       'Las banderas se cargan desde Flagcdn y las fotos de quien entra con Google, desde Google: esos servicios reciben la IP de quien las ve, como en cualquier página con imágenes externas.',
       'Algunos de estos proveedores son de Estados Unidos y pueden tratar datos allí, con las garantías del Reglamento General de Protección de Datos: el Marco de Privacidad de Datos UE-EE. UU. o las cláusulas contractuales tipo de la Comisión Europea. Puedes pedirnos más información sobre ellas.'] },
     { title: 'Cuánto tiempo', text: [
@@ -71,7 +71,7 @@ const en: Record<LegalDoc, () => LegalSection[]> = {
       'We show no ads, we don’t sell your data and we use no tracking tools. We make no automated decisions that affect you outside the game.'] },
     { title: 'Who sees it', text: [
       'Registered players can see your name and photo. Players in your leagues also see your team and what you do there, except what the game keeps secret, such as open bids. Your email is not shown to other players.',
-      'We work with Supabase (database, accounts and account emails, with data hosted in Ireland), Netlify (web hosting) and Google (if you sign in with your Google account, and for our contact email).',
+      'We work with Supabase (database and accounts, with data hosted in Ireland), Resend (sending account emails), Netlify (web hosting) and Google (if you sign in with your Google account, and for our contact email).',
       'Flags are loaded from Flagcdn, and the photos of people who sign in with Google, from Google: those services receive the IP address of whoever sees them, as on any page with external images.',
       'Some of these providers are based in the United States and may process data there, under the safeguards of the General Data Protection Regulation: the EU-US Data Privacy Framework or the European Commission’s standard contractual clauses. You can ask us for more information about them.'] },
     { title: 'For how long', text: [

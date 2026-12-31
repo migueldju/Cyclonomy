@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useNarrow, useWide } from '../lib/layout';
 import { cardShadow, colors, fonts, space, themed, type } from '../theme';
 import { Txt } from './Txt';
@@ -15,9 +15,10 @@ export function StatTiles({ children, style }: { children: ReactNode; style?: Vi
   return <View style={[styles.tiles, style]}>{children}</View>;
 }
 
-export function StatTile({ label, value, color, icon, wide, onPress, open }: {
+export function StatTile({ label, value, color, icon, wide, half, onPress, open }: {
   label: string; value: string; color?: string; icon?: ComponentProps<typeof Ionicons>['name'];
   wide?: boolean;                 // ocupa toda la fila: para textos largos
+  half?: boolean;                 // en una columna de media pantalla: cuatro seguidas solo caben con la ventana muy ancha
   /** baldosa que despliega algo al tocarla (`open`: si está desplegado) */
   onPress?: () => void; open?: boolean;
 }) {
@@ -36,7 +37,8 @@ export function StatTile({ label, value, color, icon, wide, onPress, open }: {
       </View>
     </>
   );
-  const desktop = useWide();
+  const roomy = useWindowDimensions().width >= 1700;
+  const desktop = useWide() && (!half || roomy);
   const style = [styles.tile, desktop && { flexBasis: '20%' as const }, wide && { flexBasis: '100%' as const }, open && styles.tileOpen];
   return onPress ? (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`}

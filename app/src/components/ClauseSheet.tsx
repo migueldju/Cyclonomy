@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import { api } from '../lib/api';
 import { money, moneyShort, parseAmount } from '../lib/format';
-import { clauseChange, clauseMin } from '../lib/rosterActions';
+import { clauseChange, clauseMin, withLock } from '../lib/rosterActions';
 import type { RosterRow } from '../lib/types';
 import { colors, fonts, space, themed, type } from '../theme';
 import { AmountField } from './AmountField';
@@ -24,7 +24,7 @@ const MAX_DIGITS = 12;          // lo que cabe en el campo; el límite real es e
 export function ClauseSheet({ row, available, visible, onClose, onDone }: {
   row: RosterRow | null; available: number | null | undefined; visible: boolean; onClose: () => void; onDone?: () => void;
 }) {
-  const current = row?.clause ?? 0;
+  const current = row?.clause_set ?? 0;                                // sin el 10 % del blindaje: ese no se paga ni se devuelve
   const [target, setTarget] = useState<number | null>(current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +35,7 @@ export function ClauseSheet({ row, available, visible, onClose, onDone }: {
   const same = target == null || target === current;
   const low = !same && target < min;
   const change = same || low ? 0 : clauseChange(current, target);     // > 0 pago, < 0 me devuelven
+  const boosted = row.clause > row.clause_set;                        // blindado: vale un 10 % más hasta que acabe
   const after = available != null ? available - change : null;
   const short = change > 0 && after != null && after < 0;
   const blocked = same || low || short;
@@ -67,6 +68,7 @@ export function ClauseSheet({ row, available, visible, onClose, onDone }: {
         <Txt variant="small">{t('actions.changeClauseDetail', { amount: moneyShort(current) })}</Txt>
         <Txt variant="small" style={low && { color: colors.red }}>{t('sheet.minimum', { amount: money(min) })}</Txt>
       </View>
+      {boosted && !low ? <Txt variant="small" style={{ marginTop: space.xs }}>{t('clause.withLock', { amount: money(withLock(target ?? current)) })}</Txt> : null}
       {same || low ? null : (
         <StatTiles style={{ marginTop: space.m }}>
           <StatTile label={change > 0 ? t('clause.pay') : t('clause.receive')} value={money(Math.abs(change))}

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Flag } from '@/components/Flag';
 import { BottomFill } from '@/components/Screen';
@@ -11,7 +11,8 @@ import { useLeague } from '@/context/LeagueContext';
 import { useLoader } from '@/hooks/useLoader';
 import { getLang, t } from '@/i18n';
 import { api } from '@/lib/api';
-import { useContentWidth, useWide } from '@/lib/layout';
+import { SIDEBAR_WIDTH, useContentWidth, useTiny, useWide } from '@/lib/layout';
+import { withInitial } from '@/components/RiderName';
 import { course, dateTime, dayMonth, ordinal, parseDay, points, todayISO } from '@/lib/format';
 import { CategoryBadge, ColorBar, MetaItem, MetaLine } from '@/components/Meta';
 import { stageLabel } from '@/lib/stages';
@@ -26,7 +27,9 @@ export default function Calendario() {
   const [day, setDay] = useState(todayISO());
   const wide = useWide();
   const contentWidth = useContentWidth();
-  const width = wide ? 460 : contentWidth;
+  // en el ordenador, con la ventana estrecha el mes cede sitio a la lista: por debajo de 520 su tabla de etapas no cabe
+  const window = useWindowDimensions().width;
+  const width = wide ? Math.min(460, Math.max(340, window - SIDEBAR_WIDTH - 2 * space.s - 520)) : contentWidth;
   const pager = useRef<FlatList<string>>(null);
 
   const rows = data ?? [];
@@ -357,6 +360,9 @@ function RaceItem({ r, day, open, onToggle, leagueId }: {
 function RaceDetailView({ r, leagueId }: { r: CalendarRow; leagueId: string }) {
   const [d, setD] = useState<RaceDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // en el móvil la fecha y el ganador no tienen columna propia: van con la etapa, y el nombre cabe entero
+  const compact = useWindowDimensions().width < 560;
+  const tiny = useTiny();
   useEffect(() => {
     api.raceDetail(leagueId, r.race_id).then(setD).catch((e: Error) => setError(e.message));
   }, [leagueId, r.race_id]);
@@ -377,35 +383,61 @@ function RaceDetailView({ r, leagueId }: { r: CalendarRow; leagueId: string }) {
           <Txt variant="label" style={styles.subhead}>{r.is_stage_race ? t('calendar.stagesTitle') : t('calendar.race')}</Txt>
           <View style={styles.table}>
             <View style={[styles.tr, styles.th]}>
-              <Txt variant="label" style={[styles.stageCol, styles.thText]}>{r.is_stage_race ? t('calendar.stage') : ''}</Txt>
-              <Txt variant="label" style={[{ width: 52 }, styles.thText]}>{t('calendar.date')}</Txt>
-              <Txt variant="label" style={[{ flex: 1 }, styles.thText]}>{t('calendar.winner')}</Txt>
+              {compact ? (
+                <Txt variant="label" numberOfLines={1} style={[{ flex: 1 }, styles.thText]}>
+                  {[r.is_stage_race ? t('calendar.stage') : null, t('calendar.winner')].filter(Boolean).join(' · ')}
+                </Txt>
+              ) : (
+                <>
+                  <Txt variant="label" style={[styles.stageCol, styles.thText]}>{r.is_stage_race ? t('calendar.stage') : ''}</Txt>
+                  <Txt variant="label" style={[{ width: 52 }, styles.thText]}>{t('calendar.date')}</Txt>
+                  <Txt variant="label" style={[{ flex: 1 }, styles.thText]}>{t('calendar.winner')}</Txt>
+                </>
+              )}
               <Txt variant="label" style={[styles.numCol, styles.thText]}>{t('calendar.yourPoints')}</Txt>
             </View>
-            {d.stages.map((s, i) => (
-              <Pressable key={s.stage_id} onPress={() => router.push(`/stage/${s.stage_id}`)} accessibilityRole="button"
-                         style={({ pressed }) => [styles.tr, i === d.stages.length - 1 && styles.trLast,
-                                                  pressed && { backgroundColor: colors.road }]}>
-                <View style={styles.stageCol}>
-                  <Txt>{r.is_stage_race ? (s.number === 0 ? t('race.prologue') : t('race.stageN', { n: s.number })) : t('calendar.result')}</Txt>
-                  {course(s.distance_km, s.vertical_m) ? (
-                    <Txt variant="small" numberOfLines={1}>{course(s.distance_km, s.vertical_m)}</Txt>
-                  ) : null}
-                </View>
-                <Txt variant="small" style={{ width: 52 }}>{dayMonth(s.date)}</Txt>
-                {s.winner ? (
-                  <View style={styles.winner}>
-                    <Flag code={s.winner.nationality} />
-                    <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>{s.winner.name}</Txt>
-                  </View>
-                ) : (
-                  <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>
-                    {s.status === 'scored' || s.status === 'finished' ? '—' : t('calendar.pending')}
-                  </Txt>
-                )}
-                <Txt variant="number" style={styles.numCol}>{s.status === 'scored' ? points(s.my_points) : '—'}</Txt>
-              </Pressable>
-            ))}
+            {d.stages.map((s, i) => {
+              const name = r.is_stage_race ? (s.number === 0 ? t('race.prologue') : t('race.stageN', { n: s.number })) : t('calendar.result');
+              const pending = s.status === 'scored' || s.status === 'finished' ? '—' : t('calendar.pending');
+              return (
+                <Pressable key={s.stage_id} onPress={() => router.push(`/stage/${s.stage_id}`)} accessibilityRole="button"
+                           style={({ pressed }) => [styles.tr, i === d.stages.length - 1 && styles.trLast,
+                                                    pressed && { backgroundColor: colors.road }]}>
+                  {compact ? (
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Txt variant="small" numberOfLines={1}>
+                        {[name, dayMonth(s.date), course(s.distance_km, s.vertical_m)].filter(Boolean).join(' · ')}
+                      </Txt>
+                      {s.winner ? (
+                        <View style={styles.winnerLine}>
+                          <Flag code={s.winner.nationality} />
+                          <Txt numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.bodyMedium }} accessibilityLabel={s.winner.name}>
+                            {tiny && s.winner.name.length > 16 ? withInitial(s.winner.name) : s.winner.name}
+                          </Txt>
+                        </View>
+                      ) : <Txt numberOfLines={1} style={{ color: colors.inkSoft }}>{pending}</Txt>}
+                    </View>
+                  ) : (
+                    <>
+                      <View style={styles.stageCol}>
+                        <Txt>{name}</Txt>
+                        {course(s.distance_km, s.vertical_m) ? (
+                          <Txt variant="small" numberOfLines={1}>{course(s.distance_km, s.vertical_m)}</Txt>
+                        ) : null}
+                      </View>
+                      <Txt variant="small" style={{ width: 52 }}>{dayMonth(s.date)}</Txt>
+                      {s.winner ? (
+                        <View style={styles.winner}>
+                          <Flag code={s.winner.nationality} />
+                          <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>{s.winner.name}</Txt>
+                        </View>
+                      ) : <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>{pending}</Txt>}
+                    </>
+                  )}
+                  <Txt variant="number" style={styles.numCol}>{s.status === 'scored' ? points(s.my_points) : '—'}</Txt>
+                </Pressable>
+              );
+            })}
           </View>
 
           {d.league_total.length ? (
@@ -476,6 +508,7 @@ const styles = themed(() => StyleSheet.create({
   wide: { flex: 1, flexDirection: 'row', backgroundColor: colors.road, width: '100%', maxWidth: 1400, alignSelf: 'center', paddingHorizontal: space.s },
   stageCol: { width: 116 },
   winner: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  winnerLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   month: { backgroundColor: colors.paper, borderRadius: 20, padding: space.s, paddingBottom: space.m, ...cardShadow },
   monthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.s, paddingBottom: space.m },
   monthBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.road, alignItems: 'center', justifyContent: 'center' },
@@ -527,6 +560,6 @@ const styles = themed(() => StyleSheet.create({
   thText: { color: colors.onDark },
   posCol: { width: 34 },
   flagCell: { width: 18, alignItems: 'center' },
-  numCol: { width: 64, textAlign: 'right' },
+  numCol: { minWidth: 64, flexShrink: 0, textAlign: 'right' },
   teamCol: { width: 104, textAlign: 'right' },
 }));

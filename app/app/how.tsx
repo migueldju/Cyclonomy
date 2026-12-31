@@ -9,7 +9,7 @@ import { Manual } from '@/components/Manual';
 import { Txt } from '@/components/Txt';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
-import { colors, fonts, space, themed } from '@/theme';
+import { colors, fonts, space, themed, UCI_RAINBOW } from '@/theme';
 
 const MAX = 1120;
 
@@ -37,7 +37,9 @@ export default function How() {
           <Txt style={styles.subtitle}>{t('landing.howSub')}</Txt>
         </View>
       </View>
-      <View style={styles.stripes} />
+      <View style={styles.stripes}>
+        {UCI_RAINBOW.map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}
+      </View>
 
       <View style={[styles.inner, styles.block]}>
         <HowItWorks columns={columns} />
@@ -76,7 +78,7 @@ const styles = themed(() => StyleSheet.create({
   title: { fontFamily: fonts.display, fontSize: 56, lineHeight: 60, letterSpacing: 1, color: colors.onDark },
   titleNarrow: { fontSize: 40, lineHeight: 44 },
   subtitle: { fontFamily: fonts.body, fontSize: 18, lineHeight: 28, color: '#C9D2D6', maxWidth: 620, marginTop: space.s },
-  stripes: { height: 8, backgroundColor: colors.jersey },
+  stripes: { flexDirection: 'row', height: 8 },
   block: { paddingTop: space.xxl * 1.5 },
   blockTitle: { marginBottom: space.l },
   band: { backgroundColor: colors.jersey, borderRadius: 24, padding: space.xxl, gap: space.l, alignItems: 'flex-start' },

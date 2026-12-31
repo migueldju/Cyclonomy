@@ -2,7 +2,7 @@ import { useNarrow, useTiny } from '../lib/layout';
 import { Txt } from './Txt';
 
 /** Tadej Pogačar → T. Pogačar */
-const withInitial = (name: string) => {
+export const withInitial = (name: string) => {
   const i = name.indexOf(' ');
   return i > 1 ? `${name[0]}. ${name.slice(i + 1)}` : name;
 };

@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { InstallBar } from '@/components/InstallBar';
 import { SideBar } from '@/components/SideBar';
 import { ToastHost } from '@/components/Toast';
 import { TopBar } from '@/components/TopBar';
@@ -76,7 +77,8 @@ function Shell({ splash }: { splash: boolean }) {
     <View style={[styles.page, wide && styles.pageWide]}>
       {menu ? <SideBar /> : null}
       <View style={[wide ? styles.main : styles.column, menu && styles.mainMenu]}>
-        <Gate splash={splash} />
+        <InstallBar />
+        <View style={{ flex: 1 }}><Gate splash={splash} /></View>
         <ToastHost />
       </View>
     </View>
@@ -104,7 +106,7 @@ function Gate({ splash }: { splash: boolean }) {
       } else {
         resetTo(leagueId ? '/' : '/leagues');
       }
-    } else if (!leagueId && !NO_LEAGUE_SCREENS.includes(first)) {
+    } else if (!settingPassword && !leagueId && !NO_LEAGUE_SCREENS.includes(first)) {
       resetTo('/leagues');
     }
   }, [session, loading, leagueId, ready, first, settingPassword, pendingInvite, setPendingInvite]);

@@ -14,7 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLeague } from '@/context/LeagueContext';
 import { t } from '@/i18n';
 import { api } from '@/lib/api';
-import { authErrorText, redirectTo } from '@/lib/auth';
+import { authErrorText, passwordOk, redirectTo } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, space, themed } from '@/theme';
 
@@ -66,7 +66,7 @@ export default function Seguridad() {
   });
 
   const savePassword = () => run(async () => {
-    if (password.length < 8) throw new Error(t('auth.passwordShort'));
+    if (!passwordOk(password)) throw new Error(t('auth.passwordShort'));
     if (hasPassword) {
       // como en las apps grandes: para cambiarla hay que saber la actual
       const { error } = await supabase.auth.signInWithPassword({ email: user?.email ?? '', password: current });
